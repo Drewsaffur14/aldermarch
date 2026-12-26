@@ -15,6 +15,7 @@ const U = {
   spearman:  {name:'Spearman',  at:'barracks',age:0, cost:[40,20,0,0],   time:9,  hp:55,  atk:6,  arm:0, range:0, cd:1.2, speed:1.8, sight:6, cls:'inf', bonus:{cav:14}, desc:'Strong against cavalry'},
   swordsman: {name:'Swordsman', at:'barracks',age:1, cost:[55,0,0,20],   time:10, hp:80,  atk:10, arm:2, range:0, cd:1.2, speed:1.75,sight:6, cls:'inf', bonus:{bld:3}, desc:'Tough all-round infantry'},
   pikeman:   {name:'Pikeman',   at:'barracks',age:2, cost:[60,35,0,0],   time:10, hp:85,  atk:9,  arm:1, range:0, cd:1.3, speed:1.65,sight:6, cls:'inf', bonus:{cav:24}, desc:'Long pikes stop any cavalry charge'},
+  maceman:   {name:'Maceman',   at:'barracks',age:2, cost:[65,0,0,28],   time:11, hp:98,  atk:12, arm:2, range:0, cd:1.35,speed:1.7, sight:6, cls:'inf', desc:'Heavy maces that crush plate armour'},
   greatsword:{name:'Greatsword',at:'barracks',age:3, cost:[80,0,0,45],   time:13, hp:125, atk:18, arm:3, range:0, cd:1.4, speed:1.7, sight:6, cls:'inf', bonus:{inf:4,bld:5}, desc:'Elite infantry that cuts through a front line'},
   skirmisher:{name:'Skirmisher',at:'range',   age:1, cost:[25,35,0,0],   time:8,  hp:36,  atk:4,  arm:0, range:4.5,cd:1.6, speed:1.95,sight:7, cls:'arc', bonus:{arc:7}, pierce:3, desc:'Cheap javelins, made to beat archers'},
   archer:    {name:'Archer',    at:'range',   age:1, cost:[0,35,0,25],   time:10, hp:42,  atk:7,  arm:0, range:5.5, cd:1.4, speed:1.85, sight:8, cls:'arc', bonus:{inf:4}, desc:'Picks off infantry from range'},
@@ -26,9 +27,9 @@ const U = {
   lancer:    {name:'Royal lancer',at:'stable',age:3, cost:[100,0,0,100],time:16, hp:180, atk:20, arm:4, range:0, cd:1.4, speed:2.95,sight:7, cls:'cav', bonus:{inf:5,arc:6}, desc:'The heaviest cavalry in the land'},
   monk:      {name:'Monk',      at:'chapel',  age:1, cost:[40,0,0,50],   time:13, hp:40,  atk:0,  arm:0, range:4, cd:1,   speed:1.7, sight:7, cls:'inf', heal:6, desc:'Heals wounded troops nearby'},
   huscarl:   {name:'Harrow reaver', at:'castle',kd:'harrow',   age:2, cost:[85,0,0,55], time:13, hp:130, atk:16, arm:2, range:0, cd:1.2, speed:2.0, sight:6, cls:'inf', bonus:{bld:14}, pierce:3, desc:'Harrow only. Axes that wreck buildings'},
-  warden:    {name:'Stone warden',  at:'castle',kd:'stoneward',age:2, cost:[90,0,30,45],time:14, hp:190, atk:11, arm:5, range:0, cd:1.4, speed:1.55,sight:6, cls:'inf', bonus:{cav:8}, pierce:5, desc:'Stoneward only. A walking wall of shields'},
-  cataphract:{name:'Cataphract',    at:'castle',kd:'eastmark', age:2, cost:[90,0,0,85], time:15, hp:175, atk:15, arm:4, range:0, cd:1.3, speed:3.0, sight:7, cls:'cav', bonus:{inf:6}, pierce:2, desc:'Eastmark only. Armoured riders that crush infantry'},
-  ranger:    {name:'Mere ranger',   at:'castle',kd:'longmere', age:2, cost:[0,60,0,65], time:12, hp:75,  atk:14, arm:1, range:6,cd:1.3, speed:2.2, sight:9, cls:'arc', bonus:{inf:6,cav:4}, desc:'Longmere only. Swift, deadly bowmen'},
+  warden:    {name:'Stone warden',  at:'castle',kd:'stoneward',age:2, cost:[90,0,30,45],time:14, hp:190, atk:9, arm:5, range:0, cd:1.4, speed:1.55,sight:6, cls:'inf', bonus:{cav:8}, pierce:5, desc:'Stoneward only. A walking wall of shields'},
+  cataphract:{name:'Cataphract',    at:'castle',kd:'eastmark', age:2, cost:[90,0,0,85], time:15, hp:175, atk:13, arm:4, range:0, cd:1.3, speed:3.0, sight:7, cls:'cav', bonus:{inf:6}, pierce:2, desc:'Eastmark only. Armoured riders that crush infantry'},
+  ranger:    {name:'Mere ranger',   at:'castle',kd:'longmere', age:2, cost:[0,60,0,65], time:12, hp:75,  atk:15, arm:1, range:6,cd:1.3, speed:2.2, sight:9, cls:'arc', bonus:{inf:6,cav:4}, desc:'Longmere only. Swift, deadly bowmen'},
   ballista:  {name:'Ballista',  at:'workshop',age:2, cost:[0,140,0,80],  time:17, hp:110, atk:30, arm:0, range:7.5,cd:3.2, speed:1.25,sight:9, cls:'siege', bonus:{cav:14,ship:22}, pierce:6, shot:'bolt', desc:'Giant bolts that punch through armour'},
   catapult:  {name:'Catapult',  at:'workshop',age:2, cost:[0,170,0,100], time:20, hp:130, atk:16, arm:0, range:7, cd:4.2, speed:1.1, sight:9, cls:'siege', bonus:{bld:34}, pierce:6, shot:'rock', splash:[1.5,17], desc:'Scatters crowds of enemies'},
   fisher:    {name:'Fishing boat', at:'dock', age:0, cost:[0,55,0,0],    time:10, hp:60,  atk:0,  arm:0, range:0, cd:2,   speed:2.3, sight:6, cls:'ship', desc:'Catches fish and brings them to the dock'},
@@ -58,15 +59,32 @@ const B = {
   workshop: {name:'Machinery shop',age:2,cost:[0,190,0,40],  time:28, w:3, hp:850,  sight:5, desc:'Builds rams, ballistas, catapults and trebuchets'},
   castle:   {name:'Castle',       age:2, cost:[0,0,420,0],   time:70, w:4, hp:3200, sight:10, cap:12, atk:11, range:7.5, cd:1.2, arrows:4, desc:'Mighty fortress that trains your kingdom\'s special troops'}
 };
+// what a weapon does, and what a target is made of. MULT: how well one works against the other
+const DT = {slash:'Slash', pierce:'Pierce', crush:'Crush', fire:'Fire'};
+const AT = {light:'Light armour', mail:'Mail', plate:'Plate', wood:'Wood', stone:'Stone'};
+const MULT = {
+  slash:  {light:1.25, mail:1,    plate:0.75, wood:1,    stone:0.8},
+  pierce: {light:1.1,  mail:1.05, plate:0.85, wood:0.85, stone:0.65},
+  crush:  {light:0.9,  mail:1.1,  plate:1.35, wood:1.1,  stone:1.1},
+  fire:   {light:1.25, mail:1,    plate:0.85, wood:1.6,  stone:0.5}
+};
+{ const dt={slash:'villager swordsman greatsword huscarl',pierce:'rider knight spearman pikeman skirmisher archer crossbow longbow horsearcher lancer ranger ballista galley',crush:'maceman warden cataphract catapult ram trebuchet siegeship',fire:'fireship'}, at={mail:'swordsman pikeman crossbow huscarl maceman',plate:'greatsword knight lancer warden cataphract'};
+  for (const k in U) { U[k].at2=U[k].cls==='siege'||U[k].cls==='ship'?'wood':'light'; } for (const t in dt) for (const k of dt[t].split(' ')) U[k].dt=t; for (const t in at) for (const k of at[t].split(' ')) U[k].at2=t; }
+const STONY = ['town','smith','tower','wall','gate','chapel','guild','castle'];
+const matOf = t => t.b||B[t.type]&&!U[t.type] ? STONY.includes(t.type)?'stone':'wood' : U[t.type].at2;
 // tech: timed research. need[level] = age required
 const X = {
   age:    {name:'Advance', at:'town',  costs:[[350,0,0,0],[550,0,0,200],[800,0,0,450]], times:[35,45,55]},
   tools:  {name:'Better tools', at:'store', need:[1,2], costs:[[80,120,0,0],[150,200,0,60]], times:[25,35], desc:'+20% gathering'},
-  blades: {name:'Sharper blades', at:'smith', need:[1,2,3], costs:[[120,0,0,60],[200,0,0,140],[300,0,0,250]], times:[25,35,45], desc:'+2 melee damage'},
-  arrows: {name:'Bodkin arrows', at:'smith', need:[1,2,3], costs:[[80,100,0,40],[120,180,0,120],[160,250,0,220]], times:[25,35,45], desc:'+1 arrow damage'},
+  blades: {name:'Sharper blades', at:'smith', need:[1,2,3], costs:[[90,0,0,45],[150,0,0,100],[230,0,0,180]], times:[22,30,40], desc:'Swords and axes: +2 slash damage. From level 2, cuts bleed'},
+  points: {name:'Tempered points', at:'smith', need:[1,2,3], costs:[[80,40,0,30],[130,70,0,80],[200,100,0,150]], times:[22,30,40], desc:'Spears, pikes and lances: +2 pierce damage. From level 2, they ignore 2 armour'},
+  hammers:{name:'Weighted maces', at:'smith', need:[2,2,3], costs:[[90,0,30,40],[150,0,50,90],[220,0,80,160]], times:[22,30,40], desc:'Maces: +2 crush damage. From level 2, blows stagger and slow the enemy'},
+  arrows: {name:'Bodkin arrows', at:'smith', need:[1,2,3], costs:[[80,100,0,40],[120,180,0,120],[160,250,0,220]], times:[25,35,45], desc:'Arrows and javelins: +1 pierce damage. From level 2, they ignore 1 armour'},
+  fire:   {name:'Fire arrows', at:'smith', need:[2], costs:[[120,160,0,140]], times:[40], desc:'Arrows also do fire damage and set targets alight, wood above all'},
   armour: {name:'Forged armour', at:'smith', need:[1,2,3], costs:[[140,0,0,60],[220,0,0,140],[320,0,0,250]], times:[25,35,45], desc:'+1 armour for troops'},
   shoes:  {name:'Horseshoes', at:'smith', need:[1,2], costs:[[120,40,0,60],[200,60,0,140]], times:[25,35], desc:'+10% cavalry speed and +1 cavalry armour'},
   gears:  {name:'Siege engineering', at:'smith', need:[2,3], costs:[[0,220,0,120],[0,320,0,240]], times:[35,45], desc:'+20% war machine damage'},
+  pitch:  {name:'Burning pitch', at:'smith', need:[3], costs:[[0,260,0,220]], times:[45], desc:'Catapults, trebuchets and siege ships hurl burning shot'},
   nets:   {name:'Fishing nets', at:'dock', need:[0,1], costs:[[60,80,0,0],[120,140,0,40]], times:[20,30], desc:'Boats catch fish 25% faster'},
   hulls:  {name:'Oak hulls', at:'dock', need:[1,2,3], costs:[[0,140,0,60],[0,220,0,120],[0,300,0,220]], times:[25,35,45], desc:'Ships take 2 less damage'},
   carts:  {name:'Handcarts', at:'guild', need:[1,2], costs:[[120,80,0,0],[200,140,0,60]], times:[25,35], desc:'Villagers walk 8% faster and carry 3 more'},
@@ -96,6 +114,8 @@ const GREAT = {mixed:2.5, meadow:2.2, forest:2.1, rivers:3.1, lakes:3.3, mountai
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const UPS = Object.keys(X).filter(k => k !== 'age'), noUps = () => { const o = {}; for (const k of UPS) o[k] = 0; return o; };
 const isBow = D => D.range >= 2 && D.cls !== 'siege' && !D.heal && !D.splash;
+const melee = (u, t) => { const D=U[u.type]; return D.range<2&&D.dt===t&&D.cls!=='siege'&&D.cls!=='ship'&&mil(u); };
+const ARMS = {blades:u=>melee(u,'slash'), points:u=>melee(u,'pierce'), hammers:u=>melee(u,'crush'), arrows:u=>isBow(U[u.type]), fire:u=>isBow(U[u.type])};
 const POPMAX = 100, CARRY = 10;
 const RATE = [0, 0.85, 0.95, 0.8, 0.8, 1.15];                  // per second by resource kind
 const FARMRATE = 0.7;
@@ -186,12 +206,12 @@ class World {
     const s = this.s, p = c.p, P = s.players[p]; if (!P || P.dead || s.over) return false;
     if (c.t === 'sys') { P.ai = has(DIFF, c.ai) ? {d:c.ai, att:0, wave:DIFF[c.ai].wave, start:0} : null; return true; }
     const mine = (c.ids || []).map(i => this.m.get(i)).filter(u => u && !u.b && u.p === p && u.hp > 0);
-    if (c.t !== 'form') for (const u of mine) u.fg = 0;
+    if (c.t !== 'form') for (const u of mine) { u.fg = 0; u.qx = -1; }
     switch (c.t) {
-    case 'move': { const x = clamp(+c.x||0,.5,N-.5), y = clamp(+c.y||0,.5,N-.5); for (const fleet of [false,true]) { const g=mine.filter(u=>ship(u)===fleet); if (!g.length) continue; if (!fleet) { const f=has(FORMS,c.f)&&g.every(mil)?c.f:0; for (const u of g) u.fk=f; if (f&&g.length>2&&this.formUp(p,g,x,y,f,c.a?1:0)) continue; } const slots = this.slots(p, x, y, g.length, this.dom(g[0]));
+    case 'move': { const x = clamp(+c.x||0,.5,N-.5), y = clamp(+c.y||0,.5,N-.5); for (const fleet of [false,true]) { const g=mine.filter(u=>ship(u)===fleet); if (!g.length) continue; if (!fleet) { const f=has(FORMS,c.f)&&g.every(mil)?c.f:0; for (const u of g) u.fk=f; if (f&&g.length>2&&this.formUp(p,g,x,y,f,c.a?1:0,...(c.fx||c.fy?[c.fx/hypot(c.fx,c.fy),c.fy/hypot(c.fx,c.fy)]:[]))) continue; } const slots = this.slots(p, x, y, g.length, this.dom(g[0]));
       g.sort((a,b)=>U[b.type].speed-U[a.type].speed||a.id-b.id);
       g.forEach((u,k) => { this.clear(u); u.o = c.a&&mil(u) ? 'amove' : 'move'; [u.tx,u.ty] = slots[k]; u.hx=u.tx; u.hy=u.ty; this.go(u, u.tx|0, u.ty|0, u.tx|0, u.ty|0, 0); }); } return true; }
-    case 'form': { const g=mine.filter(u=>mil(u)&&!ship(u)), f=has(FORMS,c.f)?c.f:0; if (!g.length) return false; for (const u of g) { u.fk=f; u.fg=0; u.sp=0; } if (!f||g.length<3||g.some(u=>u.tg)) return true;
+    case 'form': { const g=mine.filter(u=>mil(u)&&!ship(u)), f=has(FORMS,c.f)?c.f:0; if (!g.length) return false; for (const u of g) { u.fk=f; u.fg=0; u.sp=0; if (!f) u.qx=-1; } if (!f||g.length<3||g.some(u=>u.tg)) return true;
       const go=g.filter(u=>u.o==='move'||u.o==='amove'), on=go.length*2>g.length; let x=0,y=0; for (const u of on?go:g) { x+=on?u.tx:u.x; y+=on?u.ty:u.y; } const k=on?go.length:g.length; this.formUp(p,g,x/k,y/k,f,on&&go[0].o==='amove'?1:0); return true; }
     case 'lock': { const b=this.m.get(c.id); if (!b||b.type!=='gate'||b.p!==p) return false; const v=c.v?1:0, q=[b], seen=new Set([b.id]); while (q.length) { const g=q.pop(); g.lock=v; for (let k=0;k<8;k++) { const e=this.m.get(s.occ[(g.y+DY[k])*N+g.x+DX[k]]); if (e&&e.type==='gate'&&e.p===p&&!seen.has(e.id)) { seen.add(e.id); q.push(e); } } } return true; }
     case 'target': { const t = this.m.get(c.id); if (!t) return false;
@@ -234,24 +254,47 @@ class World {
   rank(u,wedge) { const D=U[u.type]; return D.cls==='siege'?4:D.heal?3:D.range>=2?2:(D.cls==='cav')!==!!wedge?1:0; }
   /* offsets for each unit: c to the right of the middle, r back from the front */
   layout(us,kind,dx,dy) {
-    const n=us.length, wide=u=>U[u.type].cls==='cav'?1.05:U[u.type].cls==='siege'?1.45:.8, side=u=>u.y*dx-u.x*dy, L=us.slice().sort((a,b)=>this.rank(a,kind==='wedge')-this.rank(b,kind==='wedge')||a.id-b.id), out=[];
+    const n=us.length, wide=u=>U[u.type].cls==='cav'?1.05:U[u.type].cls==='siege'?1.45:.8, L=us.slice().sort((a,b)=>this.rank(a,kind==='wedge')-this.rank(b,kind==='wedge')||a.id-b.id), out=[];
     if (kind==='box') { const w=Math.ceil(Math.sqrt(n)), h=Math.ceil(n/w), g=Math.max(...us.map(wide)), cells=[]; for (let r=0;r<h;r++) { const k=r<h-1?w:n-(h-1)*w; for (let i=0;i<k;i++) cells.push([Math.min(r,h-1-r,i,k-1-i),(i-(k-1)/2)*g,(r-(h-1)/2)*g]); }
-      cells.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]); cells.forEach((c,i)=>out.push([L[i],c[1],c[2]])); return out; }
+      cells.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]); cells.forEach((c,i)=>out.push([L[i],c[1],c[2]])); return this.swap(us,out,dx,dy); }
     const k=kind==='loose'?2.1:1; let i=0, back=0, row=0; const w=kind==='line'?Math.max(3,Math.ceil(Math.sqrt(n*3))):kind==='loose'?Math.max(3,Math.ceil(Math.sqrt(n*2))):n>30?3:2;
-    while (i<n) { const m=kind==='wedge'?row*2+1:w, R=L.slice(i,i+m).sort((a,b)=>side(a)-side(b)||a.id-b.id), cav=R.filter(u=>U[u.type].cls==='cav'), foot=R.filter(u=>U[u.type].cls!=='cav'), hf=cav.length>>1, A=kind==='wedge'?R:[...cav.slice(0,hf),...foot,...cav.slice(hf)];
+    while (i<n) { const m=kind==='wedge'?row*2+1:w, R=L.slice(i,i+m), cav=R.filter(u=>U[u.type].cls==='cav'), foot=R.filter(u=>U[u.type].cls!=='cav'), hf=cav.length>>1, A=kind==='wedge'?R:[...cav.slice(0,hf),...foot,...cav.slice(hf)];
       let tot=0; for (const u of A) tot+=wide(u)*k; let x=-tot/2+(kind==='loose'&&row&1?.8:0); const deep=Math.max(...A.map(wide))*k; back+=row?deep/2:0; for (const u of A) { const q=wide(u)*k; out.push([u,x+q/2,back]); x+=q; } back+=deep/2; i+=m; row++; }
-    const mid=out[out.length-1][2]/2; for (const o of out) o[2]-=mid; return out; }
-  /* turn offsets into map positions, squeezing in where trees, walls or water are in the way */
-  fit(p,x,y,L,dx,dy,dom) { const used=[], bad=[], res=[]; for (const [u,c,r] of L) { const a=x-dy*c-dx*r, b=y+dx*c-dy*r; if (a>.6&&b>.6&&a<N-.6&&b<N-.6&&this.pass(p,(b|0)*N+(a|0),dom)&&this.lineOk(p,x,y,a,b,dom)) { used.push([a,b]); res.push([u,a,b]); } else bad.push(u); }
-    if (bad.length) { const S=this.slots(p,x,y,Math.min(400,L.length*3+20),dom); let j=0; for (const u of bad) { while (j<S.length&&used.some(q=>hypot(q[0]-S[j][0],q[1]-S[j][1])<.55)) j++; const q=S[j]||[x,y]; j++; used.push(q); res.push([u,q[0],q[1]]); } } return res; }
-  /* gather into shape first when there is a real march ahead, then move off together */
-  formUp(p,us,x,y,kind,atk) { const dom=this.dom(us[0]); if (!this.pass(p,(y|0)*N+(x|0),dom)||this.s.terr[(y|0)*N+(x|0)]===1) return false; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; const d=hypot(x-cx,y-cy);
-    if (d>8&&!us.some(u=>this.wet(u))) { const dx=(x-cx)/d, dy=(y-cy)/d, q=Math.min(3,d*.2), gx=cx+dx*q, gy=cy+dy*q; if (this.pass(p,(gy|0)*N+(gx|0),dom)&&this.s.terr[(gy|0)*N+(gx|0)]!==1) { const F=this.fit(p,gx,gy,this.layout(us,kind,dx,dy),dx,dy,dom); let far=0,t=0; for (const [u,a,b] of F) { const e=hypot(u.x-a,u.y-b); far=Math.max(far,e); t=Math.max(t,e/U[u.type].speed); }
-        if (far>1.8+q) { const id=this.s.next++; for (const [u,a,b] of F) { this.clear(u); u.o='move'; u.tx=u.hx=a; u.ty=u.hy=b; u.fg=id; this.go(u,a|0,b|0,a|0,b|0,0); } this.s.forms.push({id,p,ids:us.map(u=>u.id),x,y,k:kind,a:atk,t:0,max:Math.min(150,Math.round(t*TPS*1.2)+10)}); return true; } } }
-    this.march(p,us,x,y,kind,atk); return true; }
-  march(p,us,x,y,kind,atk) { let cx=0,cy=0,sp=9; for (const u of us) { cx+=u.x; cy+=u.y; u.sp=0; sp=Math.min(sp,this.speed(u)); } cx/=us.length; cy/=us.length; const d=hypot(x-cx,y-cy); let dx=us[0].fx||0, dy=us[0].fx===undefined?1:us[0].fy; if (d>1.5) { dx=(x-cx)/d; dy=(y-cy)/d; }
-    for (const [u,a,b] of this.fit(p,x,y,this.layout(us,kind,dx,dy),dx,dy,this.dom(us[0]))) { this.clear(u); u.o=atk?'amove':'move'; u.tx=u.hx=a; u.ty=u.hy=b; u.fx=dx; u.fy=dy; u.fg=0; if (d>4) u.sp=sp*clamp(hypot(u.x-a,u.y-b)/d,.88,1.3); this.go(u,a|0,b|0,a|0,b|0,0); } }
-  forming() { const s=this.s; s.forms=s.forms.filter(f=>{ f.t+=5; const us=f.ids.map(i=>this.m.get(i)).filter(u=>u&&u.fg===f.id&&u.hp>0); if (!us.length) return false; let n=0; for (const u of us) if (u.o==='move') n++; if (f.t<f.max&&n>us.length*.1) return true; if (us.length<3||!this.pass(f.p,(f.y|0)*N+(f.x|0),this.dom(us[0]))) { for (const u of us) u.fg=0; return this.apply({p:f.p,t:'move',ids:us.map(u=>u.id),x:f.x,y:f.y,a:f.a})&&false; } this.march(f.p,us,f.x,f.y,f.k,f.a); return false; }); }
+    const mid=out[out.length-1][2]/2; for (const o of out) o[2]-=mid; return this.swap(us,out,dx,dy); }
+  /* the shape is set; let everyone take the nearest place meant for their kind, so nobody has to cross the ranks */
+  swap(us,out,dx,dy) { let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; for (const o of out) { cx-=(-dy*o[1]-dx*o[2])/out.length; cy-=(dx*o[1]-dy*o[2])/out.length; } const G=new Map(); out.forEach((o,i)=>{ const D=U[o[0].type], k=this.rank(o[0])+D.cls; let g=G.get(k); if (!g) G.set(k,g=[]); g.push(i); });
+    const res=[]; for (const g of G.values()) { const E=[]; for (const i of g) for (const j of g) { const u=out[i][0], o=out[j], ax=-dy*o[1]-dx*o[2], ay=dx*o[1]-dy*o[2]; E.push([(u.x-cx-ax)*(u.x-cx-ax)+(u.y-cy-ay)*(u.y-cy-ay),i,j]); } E.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]); const A=new Set(), B2=new Set(); for (const [,i,j] of E) if (!A.has(i)&&!B2.has(j)) { A.add(i); B2.add(j); res.push([out[i][0],out[j][1],out[j][2]]); } } return res; }
+  /* turn offsets into map positions. Only places somebody can walk to from the middle count; one that is blocked moves to the nearest free ground */
+  fit(p,x,y,L,dx,dy,dom) { const te=this.s.terr, x0=x|0, y0=y|0, R=17, ok=new Set([y0*N+x0]), q=[y0*N+x0], res=[], used=[], bad=[]; for (let h=0;h<q.length;h++) { const c=q[h], cx=c%N, cy=c/N|0; for (let k=0;k<4;k++) { const a=cx+DX[k], b=cy+DY[k], i=b*N+a; if (a<0||b<0||a>=N||b>=N||Math.abs(a-x0)>R||Math.abs(b-y0)>R||ok.has(i)||te[i]===1||!this.pass(p,i,dom)) continue; ok.add(i); q.push(i); } }
+    const free=(a,b,g)=>a>.5&&b>.5&&a<N-.5&&b<N-.5&&ok.has((b|0)*N+(a|0))&&!used.some(v=>hypot(v[0]-a,v[1]-b)<g);
+    for (const [u,c,r] of L) { const a=x-dy*c-dx*r, b=y+dx*c-dy*r; if (free(a,b,0)) { used.push([a,b]); res.push([u,a,b]); } else bad.push([u,a,b]); }
+    for (const [u,a,b] of bad) { let best=null,bd=1e9; const g=U[u.type].cls==='siege'?1.2:U[u.type].cls==='cav'?.8:.62; for (let r=1;r<13&&(!best||r*.7<bd+1);r++) for (let j=-r;j<=r;j++) for (let i=-r;i<=r;i++) { if (Math.max(Math.abs(i),Math.abs(j))!==r) continue; const e=a+i*.7, f=b+j*.7, d=hypot(e-a,f-b)+hypot(e-x,f-y)*.15; if (d<bd&&free(e,f,g)) { bd=d; best=[e,f]; } } const v=best||[x,y]; used.push(v); res.push([u,v[0],v[1]]); } return res; }
+  /* send a group off as one body. The formation itself travels the route (ax, ay) and everyone keeps his place in it (off) */
+  formUp(p,us,x,y,kind,atk,fx,fy) { const te=this.s.terr, dom=this.dom(us[0]); if (!this.pass(p,(y|0)*N+(x|0),dom)||te[(y|0)*N+(x|0)]===1) return false; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; let lead=us[0],bd=1e9; for (const u of us) { const e=hypot(u.x-cx,u.y-cy); if (e<bd) { bd=e; lead=u; } }
+    if (hypot(x-cx,y-cy)>5&&!us.some(u=>this.wet(u))) { const A=this.astar(p,lead.x,lead.y,x|0,y|0,x|0,y|0,0,dom); if (A.ok&&!A.t.some(i=>te[i]===1)) { const pts=A.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (pts.length) pts[pts.length-1]=[x,y]; const way=[]; let a=lead.x,b=lead.y,i=0; while (i<pts.length) { let j=i; while (j+1<pts.length&&j-i<14&&this.lineOk(p,a,b,pts[j+1][0],pts[j+1][1],dom)) j++; way.push(pts[j]); [a,b]=pts[j]; i=j+1; }
+        let sp=9; for (const u of us) { u.slw=0; sp=Math.min(sp,this.pace(u)); } const id=this.s.next++, f={id,p,k:kind,a:atk,x,y,fx,fy,ax:lead.x,ay:lead.y,way,sp,dx:0,dy:1,off:{},w:0,t:0}; const [dx,dy]=this.ahead(f,3); f.dx=dx; f.dy=dy; for (const [u,c,r] of this.layout(us,kind,dx,dy)) { f.off[u.id]=[c,r]; this.clear(u); u.o=atk?'amove':'move'; u.tx=u.hx=x; u.ty=u.hy=y; u.vx=u.x; u.vy=u.y; u.fg=id; } this.s.forms.push(f); this.dress(f,us,0); return true; } }
+    this.march(p,us,x,y,kind,atk,fx,fy); return true; }
+  /* which way the route leads, a few tiles on */
+  ahead(f,n) { let x=f.ax,y=f.ay,left=n; for (const [a,b] of f.way) { const d=hypot(a-x,b-y); if (d>=left) { x+=(a-x)/d*left; y+=(b-y)/d*left; left=0; break; } left-=d; x=a; y=b; } const dx=x-f.ax, dy=y-f.ay, l=hypot(dx,dy); return l>.2?[dx/l,dy/l]:[f.dx,f.dy]; }
+  /* tell everyone where his place is now, a moment ahead of the march; the ranks close in where the ground is tight */
+  dress(f,us,on) { const dom=this.dom(us[0]), x=f.ax+f.dx*on, y=f.ay+f.dy*on; for (const u of us) { const o=f.off[u.id]; if (!o) continue; let a=f.ax,b=f.ay; for (const k of [1,.75,.5,.25]) { const c=o[0]*k, e=x-f.dy*c-f.dx*o[1], g=y+f.dx*c-f.dy*o[1]; if (e>.5&&g>.5&&e<N-.5&&g<N-.5&&this.pass(f.p,(g|0)*N+(e|0),dom)&&this.s.terr[(g|0)*N+(e|0)]!==1&&this.lineOk(f.p,f.ax,f.ay,e,g,dom)) { a=e; b=g; break; } } u.vx=a; u.vy=b; u.fx=f.dx; u.fy=f.dy; } }
+  /* the last stretch: turn to the chosen side and take final places */
+  march(p,us,x,y,kind,atk,fx,fy) { let cx=0,cy=0,sp=9; for (const u of us) { cx+=u.x; cy+=u.y; u.sp=0; sp=Math.min(sp,this.pace(u)); } cx/=us.length; cy/=us.length; const d=hypot(x-cx,y-cy); let dx=us[0].fx||0, dy=us[0].fx===undefined?1:us[0].fy; if (fx!==undefined&&fx!==null) { dx=fx; dy=fy; } else if (d>3.5) { dx=(x-cx)/d; dy=(y-cy)/d; }
+    for (const [u,a,b] of this.fit(p,x,y,this.layout(us,kind,dx,dy),dx,dy,this.dom(us[0]))) { this.clear(u); u.o=atk?'amove':'move'; u.tx=u.hx=a; u.ty=u.hy=b; u.fx=dx; u.fy=dy; u.qx=a; u.qy=b; u.fg=0; if (d>4) u.sp=sp*clamp(hypot(u.x-a,u.y-b)/d,.8,1.6); this.go(u,a|0,b|0,a|0,b|0,0); } }
+  forming() { const s=this.s; s.forms=s.forms.filter(f=>{ if (!f.off) return false; const us=[]; for (const k in f.off) { const u=this.m.get(+k); if (u&&u.fg===f.id&&u.hp>0) us.push(u); } f.t+=2;
+      if (us.length<3) { for (const u of us) { u.fg=0; this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } return false; }
+      if (us.some(u=>u.tg)) { f.b=30; return true; }                     // in a fight: the march waits
+      if (f.b>0) { f.b-=2; if (f.b<=0) { for (const [u,c,r] of this.layout(us,f.k,f.dx,f.dy)) f.off[u.id]=[c,r]; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; let q=us[0],bd=1e9; for (const u of us) { const e=hypot(u.x-cx,u.y-cy); if (e<bd) { bd=e; q=u; } } const A=this.astar(f.p,q.x,q.y,f.x|0,f.y|0,f.x|0,f.y|0,0,this.dom(us[0])); if (!A.ok) { this.march(f.p,us,f.x,f.y,f.k,f.a,f.fx,f.fy); return false; } f.ax=q.x; f.ay=q.y; f.way=A.t.slice(1).filter((v,i,l)=>i%3===2||i===l.length-1).map(i=>[i%N+.5,(i/N|0)+.5]); f.w=0; } }
+      // how far is everyone from his place? wait for them, but not for ever
+      let lag=0, far=0; for (const u of us) { const e=hypot(u.x-u.vx,u.y-u.vy); lag+=e; if (e>1.7) far++; } lag/=us.length; const ready=lag<1.05&&far<=us.length*.15; if (ready) f.w=0; else f.w+=2; const go=ready||f.w>70?1:f.w<16&&f.go?.45:0; f.go=go>0?1:0;
+      let left=f.sp*go*2/TPS; while (left>0&&f.way.length) { const [a,b]=f.way[0], d=hypot(a-f.ax,b-f.ay); if (d<=left) { f.ax=a; f.ay=b; left-=d; f.way.shift(); } else { f.ax+=(a-f.ax)/d*left; f.ay+=(b-f.ay)/d*left; left=0; } }
+      if (go) { const [a,b]=this.ahead(f,2.5); if (a*f.dx+b*f.dy<-.9) { const t=f.dx; f.dx=-f.dy; f.dy=t; } f.dx+=(a-f.dx)*.13; f.dy+=(b-f.dy)*.13; const l=hypot(f.dx,f.dy)||1; f.dx/=l; f.dy/=l; }
+      let rest=0,x=f.ax,y=f.ay; for (const [a,b] of f.way) { rest+=hypot(a-x,b-y); x=a; y=b; if (rest>3) break; } if (rest<1.2) { this.march(f.p,us,f.x,f.y,f.k,f.a,f.fx===undefined||f.fx===null?f.dx:f.fx,f.fx===undefined||f.fx===null?f.dy:f.fy); return false; }
+      if (f.t%4===0||!go) this.dress(f,us,go?f.sp*.3:0); return true; }); }
+  /* one soldier keeping his place in the marching formation */
+  keep(u,f) { const dx=u.vx-u.x, dy=u.vy-u.y, d=hypot(dx,dy), D=this.dom(u); if (u.path||u.need) { if ((this.s.tick+u.id)%8===0&&(d<.6||this.lineOk(u.p,u.x,u.y,u.vx,u.vy,D))) { u.path=null; u.need=null; } else { if (this.walk(u)&&!u.need) u.path=null; return; } }
+    if (d<.05) return; if (d>.7&&(this.s.tick+u.id)%6===0&&!this.lineOk(u.p,u.x,u.y,u.vx,u.vy,D)) { this.go(u,u.vx|0,u.vy|0,u.vx|0,u.vy|0,0); return; }
+    const v=Math.min(d,Math.min(this.speed(u),f.sp*clamp(.55+d*1.1,.4,2.2))/TPS); if (this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)) { if (d>.12) u.act=1; if (Math.abs(dx)>.02) u.f=dx>0?1:-1; } else if (d>.4) this.go(u,u.vx|0,u.vy|0,u.vx|0,u.vy|0,0); }
   clear(u) { if (u.o==='gather' && u.tg) { const f=this.m.get(u.tg); if (f && f.wk===u.id) f.wk=0; }
     u.o='idle'; u.tg=0; u.tr=-1; u.path=null; u.need=null; u.ph=0; u.act=0; u.stuck=0; u.try=0; u.sp=0; u.bl=0; u.hx=u.x; u.hy=u.y; }
   go(u,x0,y0,x1,y1,r) { u.need=[x0,y0,x1,y1,r]; u.path=null; }
@@ -284,7 +327,8 @@ class World {
     const pts=a.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (a.ok&&(u.o==='move'||u.o==='amove')&&!u.tg) { if (pts.length) pts[pts.length-1]=[u.tx,u.ty]; else pts.push([u.tx,u.ty]); } else if (a.ok&&!pts.length&&r===1&&u.o!=='gather') pts.push([(u.x|0)+.5,(u.y|0)+.5]);
     const out=[]; let x=u.x,y=u.y,i=0; while (i<pts.length) { let j=i; while (j+1<pts.length&&j-i<14&&this.lineOk(u.p,x,y,pts[j+1][0],pts[j+1][1],D)) j++; out.push(pts[j]); [x,y]=pts[j]; i=j+1; }
     u.path=out; u.stuck=0; }
-  speed(u) { const D=U[u.type], up=this.s.players[u.p].up; if (this.wet(u)) return 1.9; const v=D.speed*(D.cls==='cav'?1+.1*up.shoes:u.type==='villager'?1+.08*up.carts:1); return u.sp&&u.sp<v&&!u.tg?u.sp:v; }
+  speed(u) { return this.pace(u)*(u.slw>0?.65:1); }
+  pace(u) { const D=U[u.type], up=this.s.players[u.p].up; if (this.wet(u)) return 1.9; const v=D.speed*(D.cls==='cav'?1+.1*up.shoes:u.type==='villager'?1+.08*up.carts:1); return u.sp&&u.sp<v&&!u.tg?u.sp:v; }
   bag(u) { return CARRY+3*this.s.players[u.p].up.carts; }
   /* move along path; true when finished */
   walk(u) { if (u.need) return false; if (!u.path||!u.path.length) return true; let left=this.speed(u)/TPS; u.act=1;
@@ -295,12 +339,20 @@ class World {
   tryMove(u,x,y) { x=clamp(x,.3,N-.3); y=clamp(y,.3,N-.3); const a=(u.y|0)*N+(u.x|0), b=(y|0)*N+(x|0); const D=this.dom(u); if (a===b||this.pass(u.p,b,D)||!this.pass(u.p,a,D)) { u.x=x; u.y=y; return true; } return false; }
 
   /* ---------- combat ---------- */
-  hurt(t,atk,by,kind) { const P=this.s.players[by.p], T=this.s.players[t.p]; if (t.hp<=0) return; let d=atk;
-    if (t.b) { d-=kind==='arrow'?4:2; if (T.kd==='stoneward') d*=.8; d*=1-.12*T.up.masonry; } else { const D=U[t.type]; d-=D.arm+(mil(t)&&D.cls!=='siege'?T.up.armour:0)+(T.kd==='stoneward'&&mil(t)&&D.cls==='inf'?1:0)+(D.cls==='cav'?T.up.shoes:0); if (kind==='arrow'&&D.pierce) d-=D.pierce; if (kind==='bolt') d+=Math.min(6,D.arm+(T.up.armour||0)); }
-    if (!t.b) { if (ship(t)) d-=2*T.up.hulls; else if (this.wet(t)) d*=1.5; } t.hp-=Math.max(1,d); T.hitT=this.s.tick; T.hitX=t.x; T.hitY=t.y; this.ev.push({k:'hit',x:t.b?t.x+t.w/2:t.x,y:t.b?t.y+t.w/2:t.y,b:!!t.b,p:t.p});
+  hurt(t,atk,by,kind) { const P=this.s.players[by.p], T=this.s.players[t.p]; if (t.hp<=0) return; const src=!by.b&&U[by.type], ty=kind==='arrow'||kind==='bolt'?'pierce':kind==='rock'?'crush':src?src.dt:'pierce', at=matOf(t), M=MULT[ty], up=P.up, hot=(kind==='arrow'&&up.fire)||(kind==='rock'&&up.pitch); let d=atk*(hot?M[at]*.65+MULT.fire[at]*.5:M[at]);
+    if (t.b) { d-=kind==='arrow'?4:2; if (T.kd==='stoneward') d*=.8; d*=1-.12*T.up.masonry; } else { const D=U[t.type]; d-=Math.max(0,this.armour(t)-(ty!=='pierce'?0:kind==='melee'?(up.points>1?2:0):kind==='arrow'&&up.arrows>1?1:0)); if (kind==='arrow'&&D.pierce) d-=D.pierce; if (kind==='bolt') d+=Math.min(6,D.arm+(T.up.armour||0)); }
+    if (!t.b) { if (ship(t)) d-=2*T.up.hulls; else if (this.wet(t)) d*=1.5; } t.hp-=Math.max(1,d);
+    // what is left behind: fire burns, deep cuts bleed, heavy blows stagger
+    if (hot||ty==='fire') { if (at!=='stone') { t.brn=80; t.dby=by.p; } } else if (kind==='melee'&&src&&!t.b&&at!=='wood') { if (ty==='slash'&&mil(by)&&up.blades>1) { t.ble=70; t.dby=by.p; } else if (ty==='crush'&&up.hammers>1) t.slw=40; }
+    T.hitT=this.s.tick; T.hitX=t.x; T.hitY=t.y; this.ev.push({k:'hit',x:t.b?t.x+t.w/2:t.x,y:t.b?t.y+t.w/2:t.y,b:!!t.b,p:t.p,ty:hot?'fire':ty});
     if (t.hp<=0) { if (t.b) P.st.razed++; else { P.st.kills++; T.st.lost++; } }
     else if (!t.b&&t.o==='idle'&&mil(t)&&!U[t.type].heal&&!by.b) { t.o='auto'; t.tg=by.id; } }
-  power(u,t) { const D=U[u.type], up=this.s.players[u.p].up; let a=D.atk+(isBow(D)?up.arrows:D.cls==='siege'||D.cls==='ship'||!mil(u)||D.heal?0:up.blades*2); if (this.s.players[u.p].kd==='eastmark'&&mil(u)&&D.cls!=='siege') a+=D.cls==='cav'?2:1; if (D.bonus) a+=(t.b?D.bonus.bld:D.bonus[U[t.type].cls])||0; if (D.cls==='siege') a*=1+.2*up.gears; return a; }
+  armour(t) { const D=U[t.type], T=this.s.players[t.p]; return D.arm+(mil(t)&&D.cls!=='siege'?T.up.armour:0)+(T.kd==='stoneward'&&mil(t)&&D.cls==='inf'?1:0)+(D.cls==='cav'?T.up.shoes:0); }
+  /* burning, bleeding and staggered, twice a second */
+  afflict() { const s=this.s, end=(t)=>{ if (t.hp>0) return; const P=s.players[t.dby], T=s.players[t.p]; if (t.b) P.st.razed++; else { P.st.kills++; T.st.lost++; } };
+    for (const u of s.units) { if (u.slw>0) u.slw-=10; if (u.hp<=0||!(u.brn>0||u.ble>0)) continue; if (u.brn>0) { u.brn=this.wet(u)?0:u.brn-10; u.hp-=U[u.type].at2==='wood'?2:1; } if (u.ble>0) { u.ble-=10; u.hp-=.8; } end(u); }
+    for (const b of s.blds) if (b.brn>0&&b.hp>0) { b.brn-=10; b.hp-=2.5; end(b); } }
+  power(u,t) { const D=U[u.type], up=this.s.players[u.p].up; let a=D.atk+(isBow(D)?up.arrows:D.cls==='siege'||D.cls==='ship'||!mil(u)||D.heal?0:2*(D.dt==='slash'?up.blades:D.dt==='pierce'?up.points:up.hammers)); if (this.s.players[u.p].kd==='eastmark'&&mil(u)&&D.cls!=='siege') a+=D.cls==='cav'?2:1; if (D.bonus) a+=(t.b?D.bonus.bld:D.bonus[U[t.type].cls])||0; if (D.cls==='siege') a*=1+.2*up.gears; return a; }
   reach(u,b) { const D=U[u.type]; return D.range?D.range+(isBow(D)&&D.cls==='arc'&&this.s.players[u.p].kd==='longmere'?1:0):(b?.85:.6); }
   acquire(u,r) { if (this.wet(u)) return 0; const sea=ship(u), far=this.reach(u); if (sea) r=Math.min(r,far+2.2); const siege=U[u.type].only==='bld'; let best=0,bd=r; if (!siege) for (const e of this.s.units) if (this.foe(e.p,u.p)&&e.hp>0) { const d=hypot(e.x-u.x,e.y-u.y)+(mil(e)?0:1); if (!sea&&ship(e)&&(far<2||d>far+.4)) continue; if (d<bd) { bd=d; best=e.id; } }
     if (!best&&(siege||u.o==='amove'||U[u.type].cls==='siege')) { bd=siege?r+2:r; for (const b of this.s.blds) if (this.foe(b.p,u.p)&&b.hp>0&&b.type!=='farm') { const d=this.dB(u.x,u.y,b)+(B[b.type].wall?3:0); if (d<bd) { bd=d; best=b.id; } } } return best; }
@@ -323,7 +375,7 @@ class World {
     const s=this.s; this.ev.length=0; const list=this.pend; this.pend=[]; if (cmds) list.push(...cmds);
     for (const c of list) { try { this.apply(c); } catch (e) { /* a malformed order is ignored */ } } if (s.over) return; s.tick++;
     for (let p=0;p<s.players.length;p++) { const P=s.players[p]; if (P.ai&&!P.dead&&(s.tick+p*5)%DIFF[P.ai.d].every===0) this.think(p); }
-    if (s.forms.length&&s.tick%5===0) this.forming();
+    if (s.forms.length&&s.tick%2===0) this.forming();
     let budget=14; const n=s.units.length, off=n?(s.tick*11)%n:0; for (let k=0;k<n&&budget>0;k++) { const u=s.units[(k+off)%n]; if (u.need) { this.plan(u); budget-=1+this.cost/900; } }
     for (const u of s.units) { u.px=u.x; u.py=u.y; }
     if (s.tick&1) for (let i=0;i<n;i++) { const u=s.units[i]; if (u.hp>0) this.unit(u); } else for (let i=n-1;i>=0;i--) { const u=s.units[i]; if (u.hp>0) this.unit(u); }
@@ -332,6 +384,7 @@ class World {
     for (const h of s.shots) if (++h.t>=h.n) { const t=this.m.get(h.tg), by=this.m.get(h.by)||{p:h.p,b:1};
       if (t&&t.hp>0) this.hurt(t,h.a,by,h.k); if (h.k==='rock') { this.ev.push({k:'boom',x:h.tx,y:h.ty}); for (const u of s.units) if (this.foe(u.p,h.p)&&u.id!==h.tg&&u.hp>0&&hypot(u.x-h.tx,u.y-h.ty)<(h.sp?h.sp[0]:1.3)) this.hurt(u,h.sp?h.sp[1]:20,by,h.k); } }
     s.shots=s.shots.filter(h=>h.t<h.n);
+    if (s.tick%10===0) this.afflict();
     let gone=false; for (const u of s.units) if (u.hp<=0) { gone=true; this.clear(u); this.m.delete(u.id); this.ev.push({k:'die',x:u.x,y:u.y,type:u.type,p:u.p,f:u.f}); }
     if (gone) s.units=s.units.filter(u=>u.hp>0); gone=false;
     for (const b of s.blds) if (b.hp<=0) { gone=true; this.m.delete(b.id); for (const k of b.q) if (X[k]) s.players[b.p].busy[k]=0; for (let j=0;j<b.w;j++) for (let i=0;i<b.w;i++) s.occ[(b.y+j)*N+b.x+i]=0; this.ev.push({k:'fall',x:b.x,y:b.y,w:b.w,p:b.p,type:b.type}); }
@@ -344,11 +397,14 @@ class World {
   regrow() { const s=this.s, n=Math.round(N*N/420); for (let k=0;k<n;k++) { const i=this.rnd()*N*N|0; if (s.amt[i]===-5&&!s.res[i]&&!s.occ[i]) { s.res[i]=5; s.amt[i]=160; continue; } if (s.amt[i]!==-1||s.res[i]||s.occ[i]) continue; const x=i%N+.5, y=(i/N|0)+.5; if (s.units.some(u=>Math.abs(u.x-x)<1&&Math.abs(u.y-y)<1)||s.blds.some(b=>this.dB(x,y,b)<3)) continue; s.res[i]=1; s.amt[i]=90; } }
   /* monks: tend the most badly hurt friend in reach, walking to them when idle */
   tend(u) { const s=this.s, D=U[u.type]; let best=null, bd=1; for (const a of s.units) if (a!==u&&a.hp>0&&!this.foe(a.p,u.p)&&U[a.type].cls!=='siege') { const h=a.hp/U[a.type].hp; if (h>=1) continue; const d=hypot(a.x-u.x,a.y-u.y); if (d>D.sight+(u.o==='idle'?2:0)) continue; const v=h+d*.03; if (v<bd+.3&&(!best||v<bd)) { bd=v; best=a; } }
-    if (!best) return false; const d=hypot(best.x-u.x,best.y-u.y); if (d<=D.range) { if (u.cd<=0) { u.cd=Math.round(D.cd*TPS); best.hp=Math.min(U[best.type].hp,best.hp+D.heal); this.ev.push({k:'heal',x:best.x,y:best.y,id:u.id}); } u.act=2; u.f=best.x>u.x?1:-1; u.path=null; u.need=null; return true; }
+    if (!best) return false; const d=hypot(best.x-u.x,best.y-u.y); if (d<=D.range) { if (u.cd<=0) { u.cd=Math.round(D.cd*TPS); best.hp=Math.min(U[best.type].hp,best.hp+D.heal); best.ble=0; best.brn=0; this.ev.push({k:'heal',x:best.x,y:best.y,id:u.id}); } u.act=2; u.f=best.x>u.x?1:-1; u.path=null; u.need=null; return true; }
     if (u.o==='idle') { if (!u.need&&(!u.path||!u.path.length||(s.tick+u.id)%20===0)) this.go(u,best.x|0,best.y|0,best.x|0,best.y|0,2); this.walk(u); return true; } return false; }
-  unit(u) { const s=this.s; if (u.cd>0) u.cd--; u.act=0; if (U[u.type].heal&&!this.wet(u)) { if (u.o==='idle') { this.tend(u); return; } if (u.o==='amove'||u.o==='move') { if (this.tend(u)&&u.o==='amove') { u.path=null; return; } if (!u.path&&!u.need) { if (hypot(u.x-u.tx,u.y-u.ty)<1.5) { this.clear(u); return; } this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } if (this.walk(u)) this.clear(u); else this.jam(u); return; } if (u.o!=='idle') this.clear(u); return; } const D=U[u.type], look=(s.tick+u.id)%8===0;
+  unit(u) { const s=this.s; if (u.cd>0) u.cd--; u.act=0;
+    if (u.fg&&!u.tg&&(u.o==='move'||u.o==='amove')) { const f=s.forms.find(f=>f.id===u.fg); if (!f||!f.off) { u.fg=0; this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } else { if (U[u.type].heal) { if (f.b>0&&this.tend(u)) return; } else if (u.o==='amove'&&(s.tick+u.id)%8===0) { const t=this.acquire(u,U[u.type].sight+(f.b>0?3:0)); if (t) { u.tg=t; u.path=null; u.need=null; return; } } this.keep(u,f); return; } }
+    if (U[u.type].heal&&!this.wet(u)) { if (u.o==='idle') { this.tend(u); return; } if (u.o==='amove'||u.o==='move') { if (this.tend(u)&&u.o==='amove') { u.path=null; return; } if (!u.path&&!u.need) { if (hypot(u.x-u.tx,u.y-u.ty)<1.5) { this.clear(u); return; } this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } if (this.walk(u)) this.clear(u); else this.jam(u); return; } if (u.o!=='idle') this.clear(u); return; } const D=U[u.type], look=(s.tick+u.id)%8===0;
     switch (u.o) {
-    case 'idle': if (mil(u)&&look) { const t=this.acquire(u,D.sight); if (t) { u.o='auto'; u.tg=t; } } return;
+    case 'idle': if (mil(u)&&look) { const t=this.acquire(u,D.sight); if (t) { u.o='auto'; u.tg=t; return; } }
+      if (u.fk&&u.qx>0) { const dx=u.qx-u.x, dy=u.qy-u.y, d=hypot(dx,dy); if (d>.12&&d<4) { const v=Math.min(d,D.speed*.6/TPS); if (this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)&&d>.45) u.act=1; } else if (d>=4) u.qx=-1; } return;   // jostled out of the ranks: step back in
     case 'auto': { const t=this.m.get(u.tg); if (!t||t.hp<=0||hypot(u.x-u.hx,u.y-u.hy)>10) { const n=t&&t.hp>0?0:this.acquire(u,D.sight); if (n) { u.tg=n; u.path=null; return; } const hx=u.hx,hy=u.hy; this.clear(u); if (hypot(u.x-hx,u.y-hy)>1.5) { u.o='move'; u.tx=u.hx=hx; u.ty=u.hy=hy; this.go(u,hx|0,hy|0,hx|0,hy|0,0); } return; } this.fight(u,t); return; }
     case 'atk': { const t=this.m.get(u.tg); if (!t||t.hp<=0) { const x=u.x,y=u.y; this.clear(u); if (mil(u)) { u.o='amove'; u.tx=x; u.ty=y; } return; } this.fight(u,t); return; }
     case 'amove': { if (u.tg) { const t=this.m.get(u.tg); if (t&&t.hp>0&&this.dist(u,t)<D.sight+4) { if (t.b&&look&&D.only!=='bld') { const n=this.acquire(u,D.sight-1); if (n&&n!==u.tg) { const e=this.m.get(n); if (!e.b) { u.tg=n; u.path=null; } } } this.fight(u,t); return; } u.tg=0; u.path=null; u.via=0; }
@@ -437,13 +493,14 @@ class World {
       for (const u of F) if (u.o==='idle') { const i=this.findRes(5,u.x,u.y,30,p,2); if (i>=0) cmd({t:'gather',ids:[u.id],i}); } }
     // army
     const threat={inf:0,arc:0,cav:0}; { let n=0; for (const e of s.units) if (mil(e)&&this.foe(e.p,p)) { const c=U[e.type].cls; if (c in threat) { threat[c]++; n++; } } if (n) for (const c in threat) threat[c]*=3/n; }
-    const muster=()=>{ if (M.length<D.army) for (const b of bar) { const opts=[]; let sum=0; for (const k in U) { const D=U[k]; if (D.at!==b.type||b.type==='dock'||k==='villager'||!this.item(p,k).ok) continue; const have=M.filter(u=>D.heal?U[u.type].heal:D.cls==='siege'?U[u.type].cls==='siege':false).length; if (D.heal&&have>=Math.min(4,M.length/8)) continue; if (D.cls==='siege'&&have>=2+P.age) continue; let v=1+(D.age===P.age?1.6:D.age===P.age-1?.7:0); if (D.bonus) for (const c in D.bonus) if (c!=='bld') v+=D.bonus[c]*.05*threat[c]; opts.push([k,v]); sum+=v; } let r=this.rnd()*sum, k=null; for (const [q,v] of opts) { r-=v; if (r<=0) { k=q; break; } } if (k) train(b,k); } };
+    const wear={light:0,mail:0,plate:0,wood:0}; { let n=0; for (const e of s.units) if (mil(e)&&this.foe(e.p,p)) { wear[U[e.type].at2]++; n++; } if (n) for (const k in wear) wear[k]/=n; }
+    const muster=()=>{ if (M.length<D.army) for (const b of bar) { const opts=[]; let sum=0; for (const k in U) { const D=U[k]; if (D.at!==b.type||b.type==='dock'||k==='villager'||!this.item(p,k).ok) continue; const have=M.filter(u=>D.heal?U[u.type].heal:D.cls==='siege'?U[u.type].cls==='siege':false).length; if (D.heal&&have>=Math.min(4,M.length/8)) continue; if (D.cls==='siege'&&have>=2+P.age) continue; let v=1+(D.age===P.age?1.6:D.age===P.age-1?.7:0); if (D.bonus) for (const c in D.bonus) if (c!=='bld') v+=D.bonus[c]*.05*threat[c]; if (D.dt&&!A.dull) { let f=0,g=0; for (const c in wear) { f+=wear[c]*MULT[D.dt][c]; g+=wear[c]; } if (g) v*=f*f; } opts.push([k,v]); sum+=v; } let r=this.rnd()*sum, k=null; for (const [q,v] of opts) { r-=v; if (r<=0) { k=q; break; } } if (k) train(b,k); } };
     const thin=M.length<[2,10,18,26][P.age]*(D.soft?.4:1); if (thin) muster();
     if (P.age>=1) { if (!cnt.range) place('range',tx,ty,5,16,1); if (!cnt.stable&&cnt.range) place('stable',tx,ty,5,16,1); if (cnt.stable&&!cnt.smith) place('smith',tx,ty,5,14,1); if (cnt.smith&&!cnt.guild&&V.length>14&&!D.soft) place('guild',tx,ty,5,15,1); if (cnt.smith&&!cnt.chapel&&M.length>7&&!D.soft) place('chapel',tx,ty,5,15,1); if (cnt.smith&&(cnt.tower||0)<(D.soft?0:1+P.age)) place('tower',tx+ix*5,ty+iy*5,1,8,0); }
     if (P.age>=1&&cnt.smith&&!cnt.market&&(P.res[GOLD]<80||sec>780)) place('market',tx,ty,5,17,1);
     if (cnt.market) { if (P.res[GOLD]<220) { let k=0; for (let i=1;i<3;i++) if (P.res[i]>P.res[k]) k=i; if (P.res[k]>500) cmd({t:'trade',r:k,d:'sell'}); } if (P.res[WOOD]<80&&P.res[GOLD]>500) cmd({t:'trade',r:WOOD,d:'buy'}); }
     if (P.age>=2) { if (!cnt.workshop) place('workshop',tx,ty,5,17,1); if (cnt.workshop&&!cnt.castle&&!D.soft&&V.length>16) place('castle',tx+ix*6,ty+iy*6,1,10,1); if ((cnt.barracks||0)<2&&(A.d==='hard'||A.d==='brutal')) place('barracks',tx,ty,5,17,1); }
-    for (const b of bar) { if (b.type==='store'&&V.length>14) { train(b,'tools'); break; } } for (const b of bar) if ((b.type==='smith'&&M.length>5)||(b.type==='guild'&&M.length>3)) { const k=UPS.filter(k=>X[k].at===b.type&&this.item(p,k).ok&&(k!=='gears'||M.some(u=>U[u.type].cls==='siege'))&&(k!=='shoes'||M.some(u=>U[u.type].cls==='cav'))); if (k.length) train(b,k[this.rnd()*k.length|0]); }
+    for (const b of bar) { if (b.type==='store'&&V.length>14) { train(b,'tools'); break; } } for (const b of bar) if ((b.type==='smith'&&M.length>5)||(b.type==='guild'&&M.length>3)) { const k=UPS.filter(k=>X[k].at===b.type&&this.item(p,k).ok&&(k!=='gears'||M.some(u=>U[u.type].cls==='siege'))&&(k!=='shoes'||M.some(u=>U[u.type].cls==='cav'))&&(!ARMS[k]||M.filter(ARMS[k]).length>=3)); if (k.length) train(b,k[this.rnd()*k.length|0]); }
     if (!thin) muster();
     if (P.age>=1&&av[WOOD]>450&&cnt.range&&cnt.stable&&!D.soft) { const k=['barracks','range','stable'].sort((x,y)=>(cnt[x]||0)-(cnt[y]||0))[0]; if (cnt[k]<3) place(k,tx,ty,5,18,1); }
     // skilled rivals ring the town with a wall once a watchtower or castle stands, leaving two gates on every side
@@ -529,12 +586,13 @@ function clean(c, p) {
   if (!['move','target','gather','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock','turn'].includes(c.t)) return null; o.t=c.t;
   if (c.ids!==undefined) { if (!Array.isArray(c.ids)||c.ids.length>POPMAX||!c.ids.every(int)) return null; o.ids=[...new Set(c.ids)]; }
   for (const k of ['x','y']) if (c[k]!==undefined) { if (!num(c[k])) return null; o[k]=clamp(c[k],0,N); }
+  if (num(c.fx)&&num(c.fy)&&(c.fx||c.fy)) { o.fx=clamp(c.fx,-1,1); o.fy=clamp(c.fy,-1,1); }
   for (const k of ['id','i','r']) if (c[k]!==undefined) { if (!int(c[k])) return null; o[k]=c[k]; }
   if (o.i!==undefined&&o.i>=N*N) return null; if (c.a) o.a=1; if (c.v) o.v=1; if (c.q===1||c.q===2||c.q===3) o.q=c.q; if (has(FORMS,c.f)) o.f=c.f; if (c.d==='sell'||c.d==='buy') o.d=c.d;
   if (c.u!==undefined) { if (!has(U,c.u)&&!has(X,c.u)) return null; o.u=c.u; } if (c.b!==undefined) { if (!has(B,c.b)) return null; o.b=c.b; }
   if (c.tiles!==undefined) { if (!Array.isArray(c.tiles)||c.tiles.length>40||!c.tiles.every(v=>int(v)&&v<N*N)) return null; o.tiles=c.tiles.slice(); }
   if (c.t==='train'&&!o.u||c.t==='build'&&!o.b) return null; return o;
 }
-const api={FORMS,isBow,mil,ship,World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
+const api={DT,AT,MULT,matOf,FORMS,isBow,mil,ship,World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
 if (typeof module!=='undefined'&&module.exports) module.exports=api; else root.Sim=api;
 })(typeof self!=='undefined'?self:this);
