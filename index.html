@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aldermarch</title>
+<meta name="claude:search" content="Aldermarch is a medieval real-time strategy game played in the browser, in the style of classic age-based RTS games. Gather food, wood, stone and gold, build a town, advance through four ages, train an army and destroy the enemy town center. Play alone against up to three computer rivals, or with friends using a room code, on bright top-down maps with touch and mouse controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2c1a24"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aldermarch">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--oak:#2c1a24;--oak2:#402735;--line:#6b4657;--lime:#fbf6ea;--dim:#d3bfc4;--gold:#ffcf3d;--blue:#3d7bff;--red:#e5484d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#3f7a35;color:var(--lime);font:500 16px/1.35 "Alegreya Sans",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map{position:fixed;inset:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Battlefield"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;overflow:auto;background:radial-gradient(ellipse at 50% 45%,#2c1a24e8 0,#2c1a24b8 45%,#2c1a2455 100%);z-index:9;text-align:center}
+#title h1{font:800 clamp(58px,17vw,128px)/.85 "Grenze Gotisch",serif;margin:0;color:var(--lime);text-shadow:0 4px 0 #7c1f2c,0 10px 30px #0008}
+#title p{margin:0;max-width:34ch;font-size:18px}
+.shield{width:84px;height:96px;filter:drop-shadow(0 6px 10px #0007)}
+.seg{display:flex;background:var(--oak);border-radius:12px;padding:4px;width:min(340px,100%)}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-weight:700;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--lime);color:var(--oak)}
+.big{min-height:54px;width:min(340px,100%);border-radius:12px;font-weight:800;font-size:20px;background:var(--gold);color:#2c1a24;box-shadow:0 4px 0 #b57f00}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #b57f00}
+.big.alt{background:var(--oak2);color:var(--lime);box-shadow:0 4px 0 #1c1017}
+.link{min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+#title{justify-content:safe center;touch-action:pan-y}#title>*{flex:none}#title.sub .shield,#title.sub h1,#title.sub>p{display:none}
+.sheet{background:var(--oak);border-radius:18px;padding:18px;width:min(400px,100%);display:flex;flex-direction:column;gap:14px;align-items:center;text-align:left}
+.sheet h2{font:800 38px/1 "Grenze Gotisch",serif;margin:0;color:var(--gold)}.sheet h2 b{color:var(--lime);letter-spacing:.08em;font-family:"Alegreya Sans",sans-serif;user-select:text;-webkit-user-select:text}.sheet small{font-size:14px;color:var(--dim);align-self:stretch}
+.f{display:flex;flex-direction:column;gap:5px;width:100%;font-weight:700}.sheet .seg{width:100%;background:#1c1017}.seg.g2{display:grid;grid-template-columns:1fr 1fr}.seg[data-ro]{pointer-events:none;opacity:.75}.sheet .big{width:100%}
+.sheet input{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:#1c1017;color:var(--lime);font:700 18px "Alegreya Sans",sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}#code-in{text-transform:uppercase;letter-spacing:.2em}
+.err{color:#ff9a95;font-weight:700;min-height:0;font-size:16px!important}.err:empty{display:none}
+#slots{width:100%;display:flex;flex-direction:column;gap:6px}.slot{display:flex;align-items:center;gap:10px;background:var(--oak2);border-radius:10px;padding:6px 6px 6px 12px;min-height:52px;font-weight:700}.slot i{width:16px;height:16px;border-radius:50%;flex:none}.slot span{flex:1}.slot small{display:block}.slot button{width:44px;height:44px}
+.stack{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
+</style>
+<section id="title">
+  <svg class="shield" viewBox="0 0 84 96" aria-hidden="true"><path d="M4 4h76v42c0 26-18 40-38 48C22 86 4 72 4 46z" fill="#fbf6ea"/><path d="M9 9h33v78C26 80 9 67 9 46z" fill="#3d7bff"/><path d="M42 9h33v37c0 21-17 34-33 41z" fill="#e5484d"/><path d="M20 58l-4-28 13 11 13-19 13 19 13-11-4 28z" fill="#ffcf3d" stroke="#2c1a24" stroke-width="3" stroke-linejoin="round"/><path d="M20 63h44v7H20z" fill="#ffcf3d" stroke="#2c1a24" stroke-width="3"/></svg>
+  <h1>Aldermarch</h1>
+  <p>Raise a village into a kingdom, then bring down your rival’s town center.</p>
+  <div class="stack" id="s-main">
+    <button class="big" id="cont" hidden>Continue match</button>
+    <button class="big" id="solo">Play solo</button>
+    <button class="big alt" id="multi">Play with friends</button>
+    <button class="link" id="howb">How to play</button>
+  </div>
+  <div class="sheet" id="s-solo" hidden>
+    <h2>Solo match</h2>
+    <div class="f"><span>Difficulty</span><div class="seg" id="diff"></div></div>
+    <div class="f"><span>Rivals</span><div class="seg" id="rivals"></div></div>
+    <div class="f"><span>Map</span><div class="seg g2" id="map1"></div></div>
+    <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd1"></div><small id="kd1d"></small></div>
+    <button class="big" id="play">Start match</button><button class="link" data-back>Back</button>
+  </div>
+  <div class="sheet" id="s-multi" hidden>
+    <h2>Play with friends</h2>
+    <label class="f"><span>Your name</span><input id="nm-in" maxlength="14" autocomplete="off" placeholder="Player"></label>
+    <button class="big" id="create">Create a match</button>
+    <label class="f"><span>Or join with a code</span><input id="code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label>
+    <button class="big alt" id="join">Join match</button><p class="err" id="merr" role="status"></p><button class="link" data-back>Back</button>
+  </div>
+  <div class="sheet" id="s-lobby" hidden>
+    <h2>Match <b id="lcode"></b></h2><small id="lhint"></small><button class="big alt" id="copy">Copy invite</button>
+    <div id="slots"></div><button class="link" id="addai">Add computer player</button>
+    <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd2"></div><small id="kd2d"></small></div>
+    <div class="f"><span>Mode</span><div class="seg" id="mode2"></div></div>
+    <div class="f"><span>Map</span><div class="seg g2" id="map2"></div></div>
+    <div class="f"><span>Computer difficulty</span><div class="seg" id="diff2"></div></div>
+    <button class="big" id="go">Start match</button><button class="link" id="leave">Leave</button>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3}
+#hud>*,#hud button{pointer-events:auto}
+#top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:4px 12px;padding:6px 8px;background:var(--oak);font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #1c1017}
+#top .r{display:flex;align-items:center;gap:4px;font-size:16px}
+#top svg,.cost svg{width:16px;height:16px;flex:none}
+#age{margin-left:auto;font:600 20px/1 "Grenze Gotisch",serif;color:var(--gold)}
+#top .ib{width:44px;height:36px;border-radius:8px;background:var(--oak2);display:grid;place-items:center;font-weight:800;font-size:15px}
+#side{position:absolute;right:8px;top:58px;display:flex;flex-direction:column;gap:8px}
+#side button{width:52px;height:52px;border-radius:12px;background:var(--oak);display:grid;place-items:center;position:relative;box-shadow:0 3px 0 #1c1017;font-size:13px;font-weight:700;line-height:1}
+#side button canvas{width:38px;height:38px}
+#side button.on{background:var(--gold);color:var(--oak)}
+#side b{position:absolute;right:-4px;top:-4px;min-width:20px;padding:3px 4px;border-radius:10px;background:var(--red);font-size:13px;line-height:14px}
+#tip{position:absolute;left:8px;top:58px;max-width:min(270px,calc(100% - 84px));background:var(--lime);color:var(--oak);border-radius:10px;padding:8px 12px;font-weight:700;box-shadow:0 3px 0 #1c101755;pointer-events:none!important}
+#toast{position:absolute;left:50%;top:116px;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none!important;white-space:nowrap}
+#toast.on{opacity:1}
+#bot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end}
+#mini{width:112px;height:112px;margin:0 0 8px 8px;border-radius:10px;border:3px solid var(--oak);background:#000;flex:none;touch-action:none}
+#place{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);display:flex;gap:8px;align-items:center}
+#place button{min-height:48px;padding:0 18px;border-radius:12px;font-weight:800;background:var(--gold);color:var(--oak);white-space:nowrap}
+#place button.no{background:var(--oak);color:var(--lime)}
+#panel{position:relative;flex:1;margin-left:8px;background:var(--oak);border-radius:14px 0 0 0;padding:8px 0 8px 10px}
+#info{display:flex;align-items:center;gap:10px;padding-right:10px;min-height:44px}
+#por{width:44px;height:44px;border-radius:8px;background:#6fa84f;flex:none}
+#nm{font-weight:800;font-size:17px;line-height:1.1}
+#ds{font-size:14px;color:var(--dim);line-height:1.2}
+.bar{height:6px;border-radius:3px;background:#1c1017;margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;background:#6fd44f}
+#x{width:44px;height:44px;border-radius:8px;background:var(--oak2);margin-left:auto;flex:none;font-size:20px}
+#acts,#queue{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 2px 0;touch-action:pan-x;scrollbar-width:none}
+#queue{padding-bottom:0}#acts::-webkit-scrollbar,#queue::-webkit-scrollbar{display:none}
+.act{flex:none;width:82px;min-height:96px;border-radius:10px;background:var(--oak2);display:flex;flex-direction:column;align-items:center;padding:4px 3px 5px;font-weight:700;font-size:13px;line-height:1.05;text-align:center;gap:2px;touch-action:pan-x}
+.act canvas{width:44px;height:44px}.act:active{background:var(--line)}
+.act .cost{display:flex;flex-wrap:wrap;justify-content:center;gap:0 5px;margin-top:auto;font-size:13px}.act .cost span{display:flex;align-items:center;gap:1px}.act .cost svg{width:12px;height:12px}
+.act.off{opacity:.5}.act.lock{opacity:.35}
+.qi{flex:none;width:40px;height:40px;border-radius:8px;background:#6fa84f;position:relative;overflow:hidden}.qi canvas{width:40px;height:40px}.qi i{position:absolute;left:0;bottom:0;height:6px;background:var(--gold)}
+@media(max-width:560px){#bot{flex-direction:column;align-items:stretch}#panel{margin:0;border-radius:14px 14px 0 0}#mini{width:96px;height:96px}#top{gap:3px 6px;flex-wrap:wrap;padding:8px 10px 6px}#top .r{font-size:15px;flex:1 0 auto}#top .r:nth-child(5){flex-grow:0}#age{margin:0 auto 0 0;flex-basis:55%}#side{top:88px}#tip{top:88px}#toast{top:150px}#place{bottom:auto;top:-64px;left:auto;right:10px;transform:none}#place button{padding:0 14px}}
+@media(max-height:460px){#mini{width:88px;height:88px}.act{min-height:78px}.act canvas{width:30px;height:30px}#tip{font-size:14px}}
+#box{position:absolute;border:2px solid var(--gold);background:#ffcf3d33;pointer-events:none!important}
+</style>
+<div id="hud" hidden>
+  <div id="top"><span class="r" id="r0"></span><span class="r" id="r1"></span><span class="r" id="r2"></span><span class="r" id="r3"></span><span class="r" id="rp"></span><span id="age"></span><button class="ib" id="spd" aria-label="Game speed">1×</button><button class="ib" id="menu" aria-label="Pause menu"><svg viewBox="0 0 16 16"><path d="M3 2h3v12H3zM10 2h3v12h-3z" fill="#fbf6ea"/></svg></button></div>
+  <div id="tip" hidden></div><div id="toast" role="status"></div><div id="box" hidden></div>
+  <div id="side"><button id="idle" aria-label="Next idle villager"></button><button id="army" aria-label="Select whole army"></button><button id="sel" aria-label="Drag to select a group">Box select</button></div>
+  <div id="bot"><canvas id="mini" width="192" height="192" aria-label="Mini map"></canvas>
+    <div id="panel" hidden><div id="place" hidden><button class="no" id="pno">Cancel</button><button id="pyes">Build here</button></div>
+      <div id="info"><canvas id="por" width="88" height="88"></canvas><div style="flex:1"><div id="nm"></div><div class="bar"><i id="hp"></i></div><div id="ds"></div></div><button id="x" aria-label="Deselect">✕</button></div>
+      <div id="queue" hidden></div><div id="acts"></div></div></div>
+</div>
+
+<style>
+.veil{position:fixed;inset:0;background:#1c1017cc;display:grid;place-items:center;padding:16px;z-index:10;overflow:auto;touch-action:pan-y}
+.card{background:var(--oak);border-radius:18px;padding:22px 20px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px;align-items:center}
+.card h2{font:800 46px/1 "Grenze Gotisch",serif;margin:0;color:var(--gold)}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:4px 20px;width:100%;margin:0;font-size:17px}.card dd{margin:0;font-weight:800;text-align:right}
+.card ul{margin:0;padding-left:20px;width:100%}.card li{margin-bottom:7px}
+</style>
+<div class="veil" id="pause" hidden><div class="card"><h2 id="pt">Paused</h2><button class="big" id="res">Resume</button><div class="seg"><button id="sfx">Sound</button><button id="mus">Music</button></div><button class="big alt" id="how2">How to play</button><button class="big alt" id="quit">Save and exit</button></div></div>
+<div class="veil" id="how" hidden><div class="card"><h2>How to play</h2><ul>
+<li><b>Win</b> by destroying the enemy town center. Protect yours.</li>
+<li><b>Touch:</b> tap to select, then tap the ground, a tree or an enemy to give an order. Drag to look around, pinch to zoom. Double-tap a unit to select all of its kind in view.</li>
+<li><b>Mouse:</b> drag a box to select, right-click to order, scroll to zoom, WASD or arrow keys to look around. Shift-click places several buildings.</li>
+<li><b>Keys:</b> period for the next idle villager, H for the town center, space to pause, Esc to deselect.</li>
+<li><b>Economy:</b> villagers carry goods to a town center or storehouse, so build storehouses close to woods and mines. Farms never run out.</li>
+<li><b>Fighting:</b> spears beat cavalry, cavalry beats archers, archers beat infantry. Bring rams or trebuchets for buildings.</li>
+<li><b>Market:</b> sell spare goods for gold when your mines run dry, or buy what you lack.</li>
+<li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
+<button class="big" id="howx">Got it</button></div></div>
+<div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
+<div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
+<div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
+<script src="sim.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="net.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
