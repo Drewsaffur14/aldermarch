@@ -60,7 +60,7 @@ canvas{display:block}
     <h2>Solo match</h2>
     <div class="f"><span>Difficulty</span><div class="seg g2" id="diff"></div><small id="diff1d"></small></div>
     <div class="f"><span>Rivals</span><div class="seg" id="rivals"></div></div>
-    <div class="f"><span>Map size</span><div class="seg" id="size1"></div><small id="size1d"></small></div>
+    <div class="f"><span>Map size</span><div class="seg g2" id="size1"></div><small id="size1d"></small></div>
     <div class="f"><span>Land</span><div class="seg g2" id="map1"></div><small id="map1d"></small></div>
     <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd1"></div><small id="kd1d"></small></div>
     <button class="big" id="play">Start match</button><button class="link" data-back>Back</button>
@@ -77,7 +77,7 @@ canvas{display:block}
     <div id="slots"></div><button class="link" id="addai">Add computer player</button>
     <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd2"></div><small id="kd2d"></small></div>
     <div class="f"><span>Mode</span><div class="seg" id="mode2"></div></div>
-    <div class="f"><span>Map size</span><div class="seg" id="size2"></div><small id="size2d"></small></div>
+    <div class="f"><span>Map size</span><div class="seg g2" id="size2"></div><small id="size2d"></small></div>
     <div class="f"><span>Land</span><div class="seg g2" id="map2"></div><small id="map2d"></small></div>
     <div class="f"><span>Computer difficulty</span><div class="seg g2" id="diff2"></div><small id="diff2d"></small></div>
     <button class="big" id="go">Start match</button><button class="link" id="leave">Leave</button>
@@ -188,18 +188,19 @@ canvas{display:block}
 <li><b>Walls:</b> drag to draw a palisade or stone wall. Walls run straight, up, across or on a clean slant. Walls stop everyone, so add a gate, which opens only for you and your allies. Tap a gate to lock it.</li>
 <li><b>Formations:</b> select three or more troops and pick Line, Column, Box, Wedge or Loose, or press F. They gather into shape, then march at the pace of the slowest. Tap the same one again to turn it off. To choose which way they face, hold your finger on the spot, then drag towards that side. With a mouse, hold the right button and drag. The Aim button does the same.</li>
 <li><b>Damage types:</b> every weapon slashes, pierces, crushes or burns, and every target is light, mail, plate, wood or stone. Select any unit, even an enemy, to see its type.<table id="dmg"><tr><th></th><th>Light</th><th>Mail</th><th>Plate</th><th>Wood</th><th>Stone</th></tr><tr><th>Slash</th><td class="g">125%</td><td class="">100%</td><td class="w">75%</td><td class="">100%</td><td class="w">80%</td></tr><tr><th>Pierce</th><td class="g">110%</td><td class="">105%</td><td class="w">85%</td><td class="w">85%</td><td class="w">65%</td></tr><tr><th>Crush</th><td class="">90%</td><td class="g">110%</td><td class="g">135%</td><td class="g">110%</td><td class="g">110%</td></tr><tr><th>Fire</th><td class="g">125%</td><td class="">100%</td><td class="w">85%</td><td class="g">160%</td><td class="w">50%</td></tr></table>Swords slash. Spears, lances and arrows pierce. Maces and war machines crush. Blacksmith upgrades add bleeding, armour piercing, staggering and fire.</li>
+<li><b>Archers on walls:</b> select archers and tap your stone wall or gate, or use Man walls. Up there they shoot two tiles further and take half the arrow damage. Foot soldiers cannot reach them without Scaling ladders (barracks) or a Siege tower (machinery shop). Rams and catapults bring the wall down, and the archers with it.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="three.min.js?v=1798312370"></script>
-<script src="sim.js?v=1798312370"></script>
-<script src="art.js?v=1798312370"></script>
-<script src="models.js?v=1798312370"></script>
-<script src="view3d.js?v=1798312370"></script>
-<script src="sound.js?v=1798312370"></script>
-<script src="net.js?v=1798312370"></script>
-<script src="game.js?v=1798312370"></script>
+<script src="three.min.js?v=1798313815"></script>
+<script src="sim.js?v=1798313815"></script>
+<script src="art.js?v=1798313815"></script>
+<script src="models.js?v=1798313815"></script>
+<script src="view3d.js?v=1798313815"></script>
+<script src="sound.js?v=1798313815"></script>
+<script src="net.js?v=1798313815"></script>
+<script src="game.js?v=1798313815"></script>
 </body>
 </html>

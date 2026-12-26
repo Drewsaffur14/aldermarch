@@ -4,7 +4,7 @@
    (MQTT over a secure websocket) on networks that block direct links; inside Claude, the page's live room.
    Lost messages are asked for again, and a device that drifts or reconnects is sent a fresh copy of the match. */
 const Net = (() => {
-const TURN=4, PRE='aldermarch-v8-', rnd=n=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(v=>a[v%a.length]).join(''); };
+const TURN=4, PRE='aldermarch-v9-', rnd=n=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(v=>a[v%a.length]).join(''); };
 let TOK; try { TOK=sessionStorage.getItem('aldermarch-tok')||rnd(16); sessionStorage.setItem('aldermarch-tok',TOK); } catch(e) { TOK=rnd(16); }
 
 /* ---- links: open(code,host) -> {send(msg,to), close()}; to undefined = everyone ---- */
@@ -25,7 +25,7 @@ async function guestLink(code,on){ try { return await p2p(code,false,on); } catc
 
 /* ---- a very small MQTT 3.1.1 client: connect, subscribe, publish, keep alive ---- */
 const RELAYS=()=>window.AM_RELAYS||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-function relay(url,code,host,on){ return new Promise((ok,no)=>{ const E=new TextEncoder(), D=new TextDecoder(), base='aldermarch/v8/'+code+'/', id=rnd(10); let ws, up=false, dead=false, buf=new Uint8Array(0), beat=0;
+function relay(url,code,host,on){ return new Promise((ok,no)=>{ const E=new TextEncoder(), D=new TextDecoder(), base='aldermarch/v9/'+code+'/', id=rnd(10); let ws, up=false, dead=false, buf=new Uint8Array(0), beat=0;
   const st=t=>{ const b=E.encode(t); return [b.length>>8,b.length&255,...b]; }, pk=(h,body)=>{ let n=body.length; const l=[]; do { let b=n%128; n=n>>7; l.push(n?b|128:b); } while (n); const o=new Uint8Array(1+l.length+body.length); o[0]=h; o.set(l,1); o.set(body,1+l.length); if (ws.readyState===1) ws.send(o); };
   const pub=(t,m)=>{ const T=st(base+t), P=E.encode(JSON.stringify(m)), o=new Uint8Array(T.length+P.length); o.set(T); o.set(P,T.length); pk(0x30,o); }, mine=host?['h']:['g/'+id,'all'];
   const api={send:(d,to)=>host?pub(to?'g/'+to:'all',{f:'host',d}):pub('h',{f:id,d}),close:()=>{ dead=true; clearInterval(beat); setTimeout(()=>{ try { ws.close(); } catch(e){} },300); }};
@@ -76,7 +76,7 @@ function hostGone(peer,bye){ if (!S||!H) return; const i=S.slots.findIndex(s=>s.
 function drop(i){ const s=S.slots[i]; if (s.gone) return; s.gone=1; s.peer=null; S.q.push({p:i,t:'sys',ai:'medium'}); ui.note(s.nm+' left. The computer has taken over'); }
 function turnsTo(i,n,k){ const l=[]; for (let j=n;j<n+k&&S.turns.has(j);j++) l.push(S.turns.get(j)); const s=S.slots[i]; if (l.length&&s.peer) send({k:'t',mid:S.mid,n,l,ack:s.got||0,top:S.made},s.peer); }
 function snap(i){ const s=S.slots[i], now=performance.now(); if (now-(S.lastSnap[i]||-1e9)<4000) return; S.lastSnap[i]=now; s.want=1; }
-function sendSnap(i){ const s=S.slots[i]; s.want=0; if (!s.peer) return; const d=JSON.stringify({s:S.world.s,n:S.world.s.tick/TURN,you:i,mid:S.mid}), p=[]; const n=L.slow?2400:12000; for (let j=0;j<d.length;j+=n) p.push(d.slice(j,j+n)); s.big={id:rnd(6),p,at:0}; }
+function sendSnap(i){ const s=S.slots[i]; s.want=0; if (!s.peer) return; const d=JSON.stringify({s:Sim.pack(S.world.s),n:S.world.s.tick/TURN,you:i,mid:S.mid}), p=[]; const n=L.slow?2400:12000; for (let j=0;j<d.length;j+=n) p.push(d.slice(j,j+n)); s.big={id:rnd(6),p,at:0}; }
 
 /* ---- guest ---- */
 function guestMsg(m,from){ if (!S||!m||typeof m!=='object') return; if (S.host&&from!==S.host) return; if (!S.host) { if (!['lobby','no','go','part'].includes(m.k)) return; S.host=from; } S.seenHost=performance.now(); S.lost=0; S.warned=0;
