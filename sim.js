@@ -4,7 +4,8 @@
    All state is plain JSON in world.s, so a match can be saved, sent or replayed. */
 (function (root) {
 'use strict';
-const N = 64, TPS = 20;
+const TPS = 20, MAXN = 160, SIZES = {small:64, medium:96, large:128, huge:160};
+let N = 64;                                              // width of the current map; set by the match being run
 const FOOD = 0, WOOD = 1, STONE = 2, GOLD = 3;
 const RES_OF = [-1, WOOD, FOOD, GOLD, STONE];            // map resource kind -> stockpile
 const AGES = ['Village', 'Feudal', 'Castle', 'Kingdom'];
@@ -49,7 +50,10 @@ const KD = {
   eastmark:  {name:'Eastmark',  desc:'Troops hit harder, cavalry trains 50% faster'},
   longmere:  {name:'Longmere',  desc:'Archers shoot one tile further'}
 };
-const MAPS = {meadow:'Meadow', forest:'Deep forest', lakes:'Lakeland', frost:'Frostfell'};
+const MAPS = {mixed:'Mixed realm', meadow:'Open plains', forest:'Deep forest', rivers:'River valley', lakes:'Lakeland', mountains:'Highlands', frost:'Frostfell'};
+// terrain: 0 open ground, 1 deep water, 2 mountain, 3 river crossing (walkable, no building)
+// share of the map, in percent: mountain, lake, forest; then rivers, and richness of mines
+const LAND = {mixed:[7,3.5,16,1,1], meadow:[0,1.5,8,0,1], forest:[1.5,1.5,32,0,1], rivers:[2,1,13,2,1], lakes:[0,15,12,0,1], mountains:[19,2,11,0,1.5], frost:[8,4,15,1,1.2]};
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const POPMAX = 100, CARRY = 10;
 const RATE = [0, 0.85, 0.95, 0.8, 0.8];                  // per second by resource kind
@@ -59,14 +63,14 @@ const DIFF = {
   normal: {vills:28, every:24, eco:1,    first:390, wave:10, grow:5, army:45},
   hard:   {vills:40, every:12, eco:1.2,  first:330, wave:14, grow:8, army:60}
 };
-const STARTS = [[11,49],[50,12],[12,11],[49,50]];
+const start = p => [[11,N-15],[N-14,12],[12,11],[N-15,N-14]][p];
 const DX = [1,-1,0,0,1,1,-1,-1], DY = [0,0,1,-1,1,-1,1,-1];
 const hypot = (a, b) => Math.sqrt(a * a + b * b);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mil = u => u.type !== 'villager';
 
 /* scratch buffers for path search */
-const G = new Int32Array(N*N), FR = new Int32Array(N*N), ST = new Int32Array(N*N), CL = new Int32Array(N*N);
+const G = new Int32Array(MAXN*MAXN), FR = new Int32Array(MAXN*MAXN), ST = new Int32Array(MAXN*MAXN), CL = new Int32Array(MAXN*MAXN);
 let stamp = 0; const heapI = [], heapF = [];
 function hpush(i, f) { let c = heapI.length; heapI.push(i); heapF.push(f);
   while (c > 0) { const p = (c-1)>>1; if (heapF[p] <= f) break; heapI[c]=heapI[p]; heapF[c]=heapF[p]; c=p; } heapI[c]=i; heapF[c]=f; }
@@ -75,7 +79,8 @@ function hpop() { const r = heapI[0], i = heapI.pop(), f = heapF.pop(), n = heap
   heapI[c]=i; heapF[c]=f; return r; }
 
 class World {
-  constructor(s) { this.s = s; this.ev = []; this.pend = []; this.index(); }
+  constructor(s) { this.s = s; N = s.N = s.N || 64; this.ev = []; this.pend = []; this.index(); }
+  use() { N = this.s.N; }                                // make this match's map size the current one
   index() { this.m = new Map(); for (const u of this.s.units) this.m.set(u.id, u); for (const b of this.s.blds) this.m.set(b.id, b); }
   static load(json) { const s = typeof json === 'string' ? JSON.parse(json) : json; s.map = s.map || 'meadow'; s.price = s.price || [100,100,100];
     s.players.forEach((P, p) => { if (P.team === undefined) P.team = p; if (!P.kd) P.kd = 'harrow'; if (!P.nm) P.nm = P.ai ? 'Rival' : 'You'; }); return new World(s); }
@@ -85,11 +90,11 @@ class World {
   /* cfg: {map, players:[{ai:null|'easy'|'normal'|'hard', nm, kd, team}]}, two to four players */
   static create(seed, cfg) {
     if (Array.isArray(cfg)) cfg = {map:'meadow', players:cfg.map(ai => ({ai}))};
-    for (let t = 0; ; t++) { const w = new World(gen((seed + t*7919) >>> 0, cfg)); w.setup(); let ok = true;
-      for (const b of w.s.blds) if (b.p && !w.astar(0, 12.5, 47.5, b.x, b.y, b.x+2, b.y+2, 1).ok) ok = false; if (ok) return w; }
+    for (let t = 0; ; t++) { const w = new World(gen((seed + t*7919) >>> 0, cfg)); let ok = !w.s.bad; delete w.s.bad; if (!ok) continue; w.setup();
+      for (const b of w.s.blds) if (b.p && !w.astar(0, 12.5, N-16.5, b.x, b.y, b.x+2, b.y+2, 1).ok) ok = false; if (ok) return w; }
   }
   setup() {
-    this.s.players.forEach((P, p) => { const [x,y] = STARTS[p]; const b = this.addB(p, 'town', x, y, true); const d = y > N/2 ? -1 : 1;
+    this.s.players.forEach((P, p) => { const [x,y] = start(p); const b = this.addB(p, 'town', x, y, true); const d = y > N/2 ? -1 : 1;
       b.rx = x+1.5; b.ry = y+1.5+d*2.6;
       for (let i = 0; i < 5; i++) this.addU(p, 'villager', x-0.2+i*0.8, y+1.5+d*2.4);
       this.addU(p, 'spearman', x+1.5, y+1.5+d*3.4); });
@@ -109,7 +114,7 @@ class World {
     for (const u of this.s.units) this.s.players[u.p].pop++;
     for (const b of this.s.blds) if (b.done) this.s.players[b.p].cap += B[b.type].cap || 0;
     for (const P of this.s.players) P.cap = Math.min(POPMAX, P.cap); }
-  pass(p, i) { const s = this.s; if (s.terr[i] || s.res[i]) return false; const o = s.occ[i]; if (!o) return true;
+  pass(p, i) { const s = this.s, t = s.terr[i]; if (t === 1 || t === 2 || s.res[i]) return false; const o = s.occ[i]; if (!o) return true;
     const b = this.m.get(o); return !b || !!B[b.type].flat || (b.type === 'wall' && !this.foe(b.p, p)); }
   canPlace(type, x, y) { const w = B[type].w, s = this.s; if (x<1||y<1||x+w>N-1||y+w>N-1) return false;
     for (let j=0;j<w;j++) for (let i=0;i<w;i++) { const k=(y+j)*N+x+i; if (s.terr[k]||s.res[k]||s.occ[k]) return false; } return true; }
@@ -184,15 +189,15 @@ class World {
     stamp++; heapI.length=heapF.length=0; const s0=(sy|0)*N+(sx|0);
     const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r); return a>b?a*10+b*4:b*10+a*4; };
     ST[s0]=stamp; G[s0]=0; FR[s0]=-1; let best=s0,bh=H(sx|0,sy|0); hpush(s0,bh); let ok=bh===0, it=0;
-    while (heapI.length && !ok && it++<4200) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
+    while (heapI.length && !ok && it++<N*N) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
       if (h<bh) { bh=h; best=c; if (h===0) { ok=true; break; } }
       for (let k=0;k<8;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (CL[i]===stamp||!this.pass(p,i)) continue;
         if (k>3 && (!this.pass(p,cy*N+x)||!this.pass(p,y*N+cx))) continue; const g=G[c]+(k>3?14:10);
         if (ST[i]!==stamp||g<G[i]) { ST[i]=stamp; G[i]=g; FR[i]=c; hpush(i,g+H(x,y)); } } }
-    const t=[]; for (let c=best;c!==-1;c=FR[c]) t.push(c); t.reverse(); return {ok,t}; }
+    const t=[]; for (let c=best;c!==-1;c=FR[c]) t.push(c); t.reverse(); return {ok,t,it}; }
   lineOk(p,ax,ay,bx,by) { const d=hypot(bx-ax,by-ay), n=Math.ceil(d*4)||1; for (let i=0;i<=n;i++) { const x=ax+(bx-ax)*i/n, y=ay+(by-ay)*i/n;
       if (!this.pass(p,((y-.28)|0)*N+((x-.28)|0))||!this.pass(p,((y-.28)|0)*N+((x+.28)|0))||!this.pass(p,((y+.28)|0)*N+((x-.28)|0))||!this.pass(p,((y+.28)|0)*N+((x+.28)|0))) return false; } return true; }
-  plan(u) { const [x0,y0,x1,y1,r]=u.need; u.need=null; const a=this.astar(u.p,u.x,u.y,x0,y0,x1,y1,r); u.ok=a.ok?1:0;
+  plan(u) { const [x0,y0,x1,y1,r]=u.need; u.need=null; const a=this.astar(u.p,u.x,u.y,x0,y0,x1,y1,r); this.cost=a.it; u.ok=a.ok?1:0;
     const pts=a.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (a.ok&&(u.o==='move'||u.o==='amove')&&!u.tg) { if (pts.length) pts[pts.length-1]=[u.tx,u.ty]; else pts.push([u.tx,u.ty]); }
     const out=[]; let x=u.x,y=u.y,i=0; while (i<pts.length) { let j=i; while (j+1<pts.length&&j-i<14&&this.lineOk(u.p,x,y,pts[j+1][0],pts[j+1][1])) j++; out.push(pts[j]); [x,y]=pts[j]; i=j+1; }
     u.path=out; u.stuck=0; }
@@ -227,11 +232,11 @@ class World {
 
   /* ---------- one tick ---------- */
   push(c) { this.pend.push(c); }
-  step(cmds) {
+  step(cmds) { N=this.s.N;
     const s=this.s; this.ev.length=0; const list=this.pend; this.pend=[]; if (cmds) list.push(...cmds);
     for (const c of list) { try { this.apply(c); } catch (e) { /* a malformed order is ignored */ } } if (s.over) return; s.tick++;
     for (let p=0;p<s.players.length;p++) { const P=s.players[p]; if (P.ai&&!P.dead&&(s.tick+p*5)%DIFF[P.ai.d].every===0) this.think(p); }
-    let budget=14; const n=s.units.length, off=n?(s.tick*11)%n:0; for (let k=0;k<n&&budget>0;k++) { const u=s.units[(k+off)%n]; if (u.need) { this.plan(u); budget--; } }
+    let budget=14; const n=s.units.length, off=n?(s.tick*11)%n:0; for (let k=0;k<n&&budget>0;k++) { const u=s.units[(k+off)%n]; if (u.need) { this.plan(u); budget-=1+this.cost/900; } }
     for (const u of s.units) { u.px=u.x; u.py=u.y; }
     if (s.tick&1) for (let i=0;i<n;i++) { const u=s.units[i]; if (u.hp>0) this.unit(u); } else for (let i=n-1;i>=0;i--) { const u=s.units[i]; if (u.hp>0) this.unit(u); }
     this.spread();
@@ -243,9 +248,12 @@ class World {
     if (gone) s.units=s.units.filter(u=>u.hp>0); gone=false;
     for (const b of s.blds) if (b.hp<=0) { gone=true; this.m.delete(b.id); for (const k of b.q) if (X[k]) s.players[b.p].busy[k]=0; for (let j=0;j<b.w;j++) for (let i=0;i<b.w;i++) s.occ[(b.y+j)*N+b.x+i]=0; this.ev.push({k:'fall',x:b.x,y:b.y,w:b.w,p:b.p,type:b.type}); }
     if (gone) s.blds=s.blds.filter(b=>b.hp>0);
+    if (s.tick%20===0) this.regrow();
     this.count();
     if (s.tick%10===0) { const alive=new Set(); s.players.forEach((P,p)=>{ if (!P.dead&&!s.blds.some(b=>b.p===p&&b.type==='town'&&b.done)) this.fallen(p); if (!P.dead) alive.add(P.team); }); if (alive.size<2) { s.over=1; s.winner=alive.size?[...alive][0]:-1; } }
   }
+  /* felled trees (marked -1) slowly grow back where nobody has built */
+  regrow() { const s=this.s, n=Math.round(N*N/420); for (let k=0;k<n;k++) { const i=this.rnd()*N*N|0; if (s.amt[i]!==-1||s.res[i]||s.occ[i]) continue; const x=i%N+.5, y=(i/N|0)+.5; if (s.units.some(u=>Math.abs(u.x-x)<1&&Math.abs(u.y-y)<1)||s.blds.some(b=>this.dB(x,y,b)<3)) continue; s.res[i]=1; s.amt[i]=90; } }
   unit(u) { const s=this.s; if (u.cd>0) u.cd--; u.act=0; const D=U[u.type], look=(s.tick+u.id)%8===0;
     switch (u.o) {
     case 'idle': if (mil(u)&&look) { const t=this.acquire(u,D.sight); if (t) { u.o='auto'; u.tg=t; } } return;
@@ -280,7 +288,7 @@ class World {
       if (this.walk(u)&&!u.need) { u.try=(u.try||0)+1; if (u.try>5) this.clear(u); else this.go(u,f.x,f.y,f.x+f.w-1,f.y+f.w-1,0); } return; }
     if (u.tr<0||!s.res[u.tr]) { if (u.cn>=CARRY*.6) this.home(u); else this.more(u); return; }
     const x=u.tr%N, y=u.tr/N|0, q={x,y,w:1}; if (this.dB(u.x,u.y,q)<=.85) { u.path=null; u.need=null; u.act=3; u.f=x+.5>u.x?1:-1; const a=Math.min(RATE[s.res[u.tr]]*eco,s.amt[u.tr]); u.cn+=a; s.amt[u.tr]-=a;
-      if (s.amt[u.tr]<=.001) { this.ev.push({k:'gone',i:u.tr,r:s.res[u.tr]}); s.res[u.tr]=0; s.amt[u.tr]=0; } if (u.cn>=CARRY-.001) this.home(u); return; }
+      if (s.amt[u.tr]<=.001) { this.ev.push({k:'gone',i:u.tr,r:s.res[u.tr]}); s.amt[u.tr]=s.res[u.tr]===1?-1:0; s.res[u.tr]=0; } if (u.cn>=CARRY-.001) this.home(u); return; }
     if (this.walk(u)&&!u.need) { u.try=(u.try||0)+1; if (u.try>4) { this.clear(u); return; } const i=this.findRes(u.lk,u.x,u.y,12,u.p); if (i>=0) { const t=u.try; this.toRes(u,i); u.try=t; } else this.clear(u); } }
   home(u) { u.cn=Math.min(CARRY,u.cn); const b=this.near(u.p,u.x,u.y,q=>q.done&&B[q.type].drop); if (!b) { this.clear(u); return; } u.ph=1; u.dr=b.id; this.goB(u,b); }
   more(u) { if (u.lk>0&&u.lk<9) { const x=u.tr>=0?u.tr%N+.5:u.x, y=u.tr>=0?(u.tr/N|0)+.5:u.y; const i=this.findRes(u.lk,x,y,12,u.p); if (i>=0) { this.toRes(u,i); return; } }
@@ -317,7 +325,7 @@ class World {
     const share=[[.56,.44,0,0],[.44,.32,.06,.18],[.4,.24,.12,.24],[.4,.22,.1,.28]][P.age], has=[0,0,0,0], work=V.filter(u=>u.o!=='build'); for (const u of work) if (u.o==='gather') has[u.cr]++;
     const send=(u,r)=>{ if (r===FOOD) { const i=this.findRes(2,tx,ty,13,p); if (i>=0&&V.filter(v=>v.o==='gather'&&v.lk===2).length<6) return cmd({t:'gather',ids:[u.id],i}); const f=mine.find(b=>b.type==='farm'&&b.done&&!(b.wk&&this.m.get(b.wk))); if (f) return cmd({t:'target',ids:[u.id],id:f.id});
         if (open.filter(b=>b.type==='farm').length<2) return place('farm',tx,ty,3,8,0); return false; }
-      const k=r===WOOD?1:r===GOLD?3:4; let i=this.findRes(k,tx,ty,30,p); const st=mine.filter(b=>B[b.type].drop&&b.done); let bd=1e9; for (const b of st) { const j=this.findRes(k,b.x+1,b.y+1,6,p); if (j>=0) { const d=this.dB(j%N,j/N|0,b)+hypot(b.x-tx,b.y-ty)*.1; if (d<bd) { bd=d; i=j; } } } return i>=0&&cmd({t:'gather',ids:[u.id],i}); };
+      const k=r===WOOD?1:r===GOLD?3:4; let i=this.findRes(k,tx,ty,44,p); const st=mine.filter(b=>B[b.type].drop&&b.done); let bd=1e9; for (const b of st) { const j=this.findRes(k,b.x+1,b.y+1,6,p); if (j>=0) { const d=this.dB(j%N,j/N|0,b)+hypot(b.x-tx,b.y-ty)*.1; if (d<bd) { bd=d; i=j; } } } return i>=0&&cmd({t:'gather',ids:[u.id],i}); };
     const lack=()=>{ let b=0,bv=-1e9; for (let r=0;r<4;r++) { const v=share[r]*work.length-has[r]; if (v>bv) { bv=v; b=r; } } return b; };
     for (const u of work) if (u.o==='idle') { const r=lack(); if (send(u,r)) has[r]++; else if (r!==WOOD&&send(u,WOOD)) has[WOOD]++; }
     let over=-1; for (let r=0;r<4;r++) if (has[r]-share[r]*work.length>=2) over=r; if (over>=0) { const r=lack(); const u=work.find(v=>v.o==='gather'&&v.cr===over&&v.cn<1); if (u&&r!==over) send(u,r); }
@@ -342,7 +350,7 @@ class World {
     if (P.age>=1&&av[WOOD]>450&&cnt.range&&cnt.stable&&A.d!=='easy') { const k=['barracks','range','stable'].sort((x,y)=>(cnt[x]||0)-(cnt[y]||0))[0]; if (cnt[k]<3) place(k,tx,ty,5,18,1); }
     // war
     if (foe) { const ids=M.filter(u=>(u.o==='idle'||u.o==='move')||(A.att&&hypot(u.x-tx,u.y-ty)<20&&u.o!=='amove')).map(u=>u.id); if (ids.length) cmd({t:'move',ids,x:foe.x,y:foe.y,a:1}); }
-    if (A.att) A.last=sec; if (!A.att&&!foe&&sec>D.first&&(M.length>=A.wave||(M.length>=6&&sec-(A.last||D.first)>240))) { A.att=1; A.start=M.length; }
+    if (A.att) A.last=sec; if (!A.att&&!foe&&sec>D.first*(.75+N/256)&&(M.length>=A.wave||(M.length>=6&&sec-(A.last||D.first*(.75+N/256))>240))) { A.att=1; A.start=M.length; }
     if (A.att) { let t=null,bd=1e9, cx=0,cy=0; for (const u of M) { cx+=u.x; cy+=u.y; } cx/=M.length||1; cy/=M.length||1; for (const b of s.blds) if (this.foe(b.p,p)&&b.type!=='wall'&&b.type!=='farm') { const d=hypot(b.x-cx,b.y-cy)-(b.type==='town'?6:0); if (d<bd) { bd=d; t=b; } }
       if (M.length<A.start*.3||!t) { A.att=0; A.wave=Math.min(D.army-5,A.wave+D.grow); cmd({t:'move',ids:M.map(u=>u.id),x:tx+ix*4,y:ty+iy*4}); }
       else { const ids=M.filter(u=>u.o==='idle').map(u=>u.id); if (ids.length) cmd({t:'move',ids,x:t.x+t.w/2,y:t.y+t.w+.6,a:1}); } }
@@ -352,22 +360,40 @@ class World {
   hash() { let h=2166136261; const f=v=>{ h=Math.imul(h^(v*4096|0),16777619); }; f(this.s.tick); for (const P of this.s.players) P.res.forEach(f); for (const u of this.s.units) { f(u.id); f(u.x); f(u.y); f(u.hp); } for (const b of this.s.blds) { f(b.id); f(b.hp); f(b.qt); } return h>>>0; }
 }
 
+/* ---------- land generator ---------- */
 function gen(seed, cfg) {
-  const map=has(MAPS,cfg.map)?cfg.map:'meadow', n=cfg.players.length, four=n>2;
-  const s={v:2,seed,map,rng:seed|0,tick:0,next:1,over:0,winner:-1,price:[100,100,100],terr:new Array(N*N).fill(0),res:new Array(N*N).fill(0),amt:new Array(N*N).fill(0),occ:new Array(N*N).fill(0),units:[],blds:[],shots:[],
+  N=SIZES[has(SIZES,cfg.size)?cfg.size:'small']; const map=has(MAPS,cfg.map)?cfg.map:'mixed', four=cfg.players.length>2, NN=N*N, zero=()=>new Array(NN).fill(0);
+  const s={v:3,N,seed,map,rng:seed|0,tick:0,next:1,over:0,winner:-1,price:[100,100,100],terr:zero(),res:zero(),amt:zero(),occ:zero(),units:[],blds:[],shots:[],
     players:cfg.players.map((q,p)=>({nm:String(q.nm||(q.ai?'Rival':'Player')).slice(0,16),kd:has(KD,q.kd)?q.kd:'harrow',team:q.team===undefined?p:q.team|0,res:[200,200,100,60],age:0,pop:0,cap:0,dead:0,up:{tools:0,blades:0,arrows:0,armour:0},busy:{},hitT:0,hitX:0,hitY:0,st:{kills:0,lost:0,razed:0,got:0,made:0},ai:has(DIFF,q.ai)?{d:q.ai,att:0,wave:DIFF[q.ai].wave,start:0}:null}))};
-  const R=World.prototype.rnd.bind({s}), AMT=[0,90,170,450,350];
-  const free=(x,y,m)=>{ if (x<=0||y<=0||x>=N-1||y>=N-1||s.terr[y*N+x]||s.res[y*N+x]) return false; for (let i=0;i<(four?4:2);i++) if (hypot(x-STARTS[i][0]-1,y-STARTS[i][1]-1)<=m) return false; return true; };
+  const R=World.prototype.rnd.bind({s}), AMT=[0,90,170,450,350], [pM,pL,pF,rivers,rich]=LAND[map], homes=[0,1,2,3].slice(0,four?4:2).map(start), area=N*N/4096;
   // everything is placed with rotational symmetry, so every start is equally good
-  const put=(x,y,k)=>{ const at=[y*N+x,(N-1-y)*N+N-1-x]; if (four) at.push(x*N+N-1-y,(N-1-x)*N+y); for (const i of at) { if (k===9) s.terr[i]=1; else { s.res[i]=k; s.amt[i]=AMT[k]; } } };
-  const blob=(cx,cy,n,k,m)=>{ const e=[[cx|0,cy|0]]; let g=0; while (n>0&&e.length&&g++<900) { const j=R()*e.length|0, [x,y]=e[j]; e.splice(j,1); if (!free(x,y,m)) continue; put(x,y,k); n--; for (let q=0;q<4;q++) e.push([x+DX[q],y+DY[q]]); } };
-  blob(17,45,5,2,4); blob(6,46,4,3,4); blob(17,57,4,4,4);                  // berries, gold, stone by the town
-  blob(4,53,20,1,5); blob(21,53,20,1,5); blob(10,40,22,1,5);               // starting woods
-  const M={meadow:[2,9,26],forest:[1,19,26],lakes:[6,7,34],frost:[1,6,20]}[map], k=four?.5:1;
-  for (let i=0;i<Math.max(1,M[0]*k);i++) blob(8+R()*(four?46:30),8+R()*(four?46:26),M[2]+R()*24,9,14);
-  for (let i=0;i<M[1]*k;i++) blob(3+R()*58,3+R()*58,12+R()*22,1,11);
-  blob(26+R()*6,36+R()*6,5,3,10); blob(20+R()*8,24+R()*8,5,4,10); if (!four) { blob(5+R()*8,22+R()*8,5,3,10); blob(30+R()*8,52+R()*6,5,2,10); }
-  if (map==='frost') { blob(30+R()*4,28+R()*4,5,3,10); blob(24+R()*8,44+R()*8,6,4,10); }
+  const orbit=(x,y)=>{ const o=[y*N+x,(N-1-y)*N+N-1-x]; if (four) o.push(x*N+N-1-y,(N-1-x)*N+y); return o; }, home=(x,y)=>{ let d=1e9; for (const h of homes) d=Math.min(d,hypot(x-h[0]-1,y-h[1]-1)); return d; };
+  const inside=(x,y,m)=>x>=m&&y>=m&&x<N-m&&y<N-m, set=(x,y,t)=>{ for (const i of orbit(x,y)) s.terr[i]=t; }, node=(x,y,k)=>{ for (const i of orbit(x,y)) { s.res[i]=k; s.amt[i]=AMT[k]; } };
+  // smooth random hills and hollows ("value noise"), averaged over the symmetry
+  const field=(size)=>{ const L=[]; for (const [z,w] of [[size,1],[size/2,.5],[size/4,.22]]) { const n=Math.ceil(N/z)+2, g=[]; for (let i=0;i<n*n;i++) g.push(R()); L.push([z,w,n,g]); }
+    const at=(x,y)=>{ let v=0; for (const [z,w,n,g] of L) { const a=x/z,b=y/z,i=Math.floor(a),j=Math.floor(b),u=a-i,t=b-j,U1=u*u*(3-2*u),T1=t*t*(3-2*t); const p=g[j*n+i],q=g[j*n+i+1],c=g[(j+1)*n+i],d=g[(j+1)*n+i+1]; v+=w*((p+(q-p)*U1)*(1-T1)+(c+(d-c)*U1)*T1); } return v; };
+    const raw=new Float64Array(NN); for (let y=0;y<N;y++) for (let x=0;x<N;x++) raw[y*N+x]=at(x,y); const out=new Float64Array(NN); for (let y=0;y<N;y++) for (let x=0;x<N;x++) { let v=0; for (const i of orbit(x,y).sort((a,b)=>a-b)) v+=raw[i]; out[y*N+x]=v; } return out; };
+  // turn the highest part of a field into terrain, taking exactly the share asked for
+  const top=(F,pct,ok,fn)=>{ if (!pct) return; const c=[]; for (let i=0;i<NN;i++) if (ok(i%N,i/N|0,i)) c.push(i); c.sort((a,b)=>F[b]-F[a]||a-b); const n=Math.min(c.length*.7,NN*pct/100); for (let k=0;k<n;k++) fn(c[k]%N,c[k]/N|0); };
+  const high=field(N>100?17:13), low=field(N>100?15:12), wood=field(9);
+  top(high,pM,(x,y)=>home(x,y)>13,(x,y)=>set(x,y,2)); top(low,pL,(x,y,i)=>!s.terr[i]&&inside(x,y,2)&&home(x,y)>12,(x,y)=>set(x,y,1));
+  // rivers run from the middle to the edges between the players, with shallow crossings
+  const stamp=(x,y,rad,t)=>{ for (let j=Math.floor(y-rad);j<=y+rad;j++) for (let i=Math.floor(x-rad);i<=x+rad;i++) if (inside(i,j,0)&&hypot(i-x,j-y)<=rad&&home(i,j)>9.5) set(i,j,t); };
+  const river=(x,y,dx,dy,len,first,gap,wide)=>{ const l=hypot(dx,dy); dx/=l; dy/=l; let bend=0, aim=0, cross=[], next=first; for (let k=0;k<len;k+=.5) { if (k%6===0) aim=(R()-.5)*(four?3.4:9)*Math.min(1,k/12); bend+=(aim-bend)*.07; const px=x+dx*k-dy*bend, py=y+dy*k+dx*bend; if (!inside(px,py,-3)) break; stamp(px,py,wide,1); if (k>=next) { cross.push([px,py]); next+=gap; } } return cross; };
+  const fords=[]; if (rivers) { const m=(N-1)/2, w=N>100?1.9:1.5, D=four?[1,0]:[1,1], n=N*.8; fords.push(...river(m,m,D[0],D[1],n,N*.11,N*.17,w)); if (rivers>1&&!four) { const q=N*.2; fords.push(...river(m+q,m+q,D[0],-.35,n,N*.08,N*.16,w*.85)); } else if (rivers>1) { const q=N*.24; fords.push(...river(m+q,m,.25,1,N*.22,N*.09,N*.2,w*.8)); } stamp(m,m,w+1.2,1); }
+  for (const [x,y] of fords) for (let j=-4;j<=4;j++) for (let i=-4;i<=4;i++) { const a=Math.round(x)+i,b=Math.round(y)+j; if (inside(a,b,1)&&hypot(a-x,b-y)<=3.1) { const t=s.terr[b*N+a]; if (t===1) set(a,b,3); else if (t===2) set(a,b,0); } }
+  // forests
+  top(wood,pF,(x,y,i)=>!s.terr[i]&&inside(x,y,1)&&home(x,y)>10.5,(x,y)=>node(x,y,1));
+  const free=(x,y,m)=>inside(x,y,1)&&!s.terr[y*N+x]&&!s.res[y*N+x]&&home(x,y)>m;
+  const blob=(cx,cy,n,k,m)=>{ const e=[[cx|0,cy|0]]; let g=0; while (n>0&&e.length&&g++<900) { const j=R()*e.length|0, [x,y]=e[j]; e.splice(j,1); if (!free(x,y,m)) continue; node(x,y,k); n--; for (let q=0;q<4;q++) e.push([x+DX[q],y+DY[q]]); } };
+  const oy=N-64; blob(17,45+oy,5,2,4); blob(6,46+oy,4,3,4); blob(17,57+oy,4,4,4);    // berries, gold, stone by the town
+  blob(4,53+oy,20,1,5); blob(21,53+oy,20,1,5); blob(10,40+oy,22,1,5);              // starting woods
+  // trails: the easiest way between the players is opened through the trees
+  const walk=from=>{ const d=new Float64Array(NN).fill(1e9), pr=new Int32Array(NN).fill(-1); heapI.length=heapF.length=0; d[from]=0; hpush(from,0); while (heapI.length) { const f=heapF[0], c=hpop(); if (f>d[c]) continue; const cx=c%N, cy=c/N|0; for (let q=0;q<8;q++) { const x=cx+DX[q],y=cy+DY[q]; if (!inside(x,y,0)) continue; const i=y*N+x,t=s.terr[i]; if (t===1||t===2||(q>3&&((s.terr[cy*N+x]===1||s.terr[cy*N+x]===2)||(s.terr[y*N+cx]===1||s.terr[y*N+cx]===2)))) continue; const v=f+(q>3?14:10)*(s.res[i]===1?3.2:s.res[i]?6:1); if (v<d[i]) { d[i]=v; pr[i]=c; hpush(i,v); } } } return {d,pr}; };
+  const A=walk((N-12)*N+12); for (const h of homes.slice(1)) { let c=(h[1]+(h[1]>N/2?-2:4))*N+h[0]+1; if (A.d[c]>=1e9) { s.bad=1; break; } while (c>=0) { const x=c%N,y=c/N|0; for (let j=-1;j<=1;j++) for (let i=-1;i<=1;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]===1) for (const o of orbit(x+i,y+j)) { s.res[o]=0; s.amt[o]=0; } c=A.pr[c]; } }
+  // mines and berries across the land, always somewhere that can be walked to
+  const lode=(k,n,count)=>{ for (let c=0;c<count;c++) for (let t=0;t<60;t++) { const x=3+R()*(N-6)|0, y=3+R()*(N-6)|0; if (home(x,y)<14||!free(x,y,14)||A.d[y*N+x]>=1e9) continue; let near=false; for (let j=-6;j<=6&&!near;j++) for (let i=-6;i<=6;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]>1) { near=true; break; } if (near) continue; blob(x,y,n,k,12); break; } };
+  const each=area*(four?.5:1); lode(3,5,Math.max(1,Math.round(2.3*each*rich))); lode(4,5,Math.max(1,Math.round(1.6*each*rich))); lode(2,5,Math.max(1,Math.round(1.4*each)));
   return s;
 }
 /* checks an order that came over the network; returns a safe copy or null */
@@ -382,6 +408,6 @@ function clean(c, p) {
   if (c.tiles!==undefined) { if (!Array.isArray(c.tiles)||c.tiles.length>40||!c.tiles.every(v=>int(v)&&v<N*N)) return null; o.tiles=c.tiles.slice(); }
   if (c.t==='train'&&!o.u||c.t==='build'&&!o.b) return null; return o;
 }
-const api={World,KD,MAPS,clean,U,B,X,AGES,DIFF,N,TPS,POPMAX,RES_OF};
+const api={World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
 if (typeof module!=='undefined'&&module.exports) module.exports=api; else root.Sim=api;
 })(typeof self!=='undefined'?self:this);
