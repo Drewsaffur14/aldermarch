@@ -102,7 +102,7 @@ canvas{display:block}
 #mini{width:112px;height:112px;margin:0 0 8px 8px;border-radius:10px;border:3px solid var(--oak);background:#000;flex:none;touch-action:none}
 #place{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 #place button{min-height:48px;padding:0 18px;border-radius:12px;font-weight:800;background:var(--gold);color:var(--oak);white-space:nowrap}
-#place button.no{background:var(--oak);color:var(--lime)}
+#place button[hidden]{display:none}@media(max-width:560px){#place{gap:6px}#place button{padding:0 12px}}#place button.no{background:var(--oak);color:var(--lime)}
 #panel{position:relative;flex:1;margin-left:8px;background:var(--oak);border-radius:14px 0 0 0;padding:8px 0 8px 10px}
 #info{display:flex;align-items:center;gap:10px;padding-right:10px;min-height:44px}
 #por{width:44px;height:44px;border-radius:8px;background:#6fa84f;flex:none}
@@ -126,7 +126,7 @@ canvas{display:block}
   <div id="tip" hidden></div><div id="toast" role="status"></div><div id="box" hidden></div>
   <div id="side"><button id="idle" aria-label="Next idle villager"></button><button id="army" aria-label="Select whole army"></button><button id="sel" aria-label="Drag to select a group">Box select</button></div>
   <div id="bot"><canvas id="mini" width="192" height="192" aria-label="Mini map"></canvas>
-    <div id="panel" hidden><div id="place" hidden><button class="no" id="pno">Cancel</button><button id="pyes">Build here</button></div>
+    <div id="panel" hidden><div id="place" hidden><button class="no" id="pno">Cancel</button><button class="no" id="pturn" hidden>Turn</button><button class="no" id="pwide" hidden>Width 2</button><button id="pyes">Build here</button></div>
       <div id="info"><canvas id="por" width="88" height="88"></canvas><div style="flex:1"><div id="nm"></div><div class="bar"><i id="hp"></i></div><div id="ds"></div></div><button id="x" aria-label="Deselect">✕</button></div>
       <div id="queue" hidden></div><div id="acts"></div></div></div>
 </div>
@@ -154,10 +154,10 @@ canvas{display:block}
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="../sim.js?v=1798308540"></script>
-<script src="art.js?v=1798308540"></script>
-<script src="../sound.js?v=1798308540"></script>
-<script src="../net.js?v=1798308540"></script>
-<script src="game.js?v=1798308540"></script>
+<script src="../sim.js?v=1798310101"></script>
+<script src="art.js?v=1798310101"></script>
+<script src="../sound.js?v=1798310101"></script>
+<script src="../net.js?v=1798310101"></script>
+<script src="game.js?v=1798310101"></script>
 </body>
 </html>

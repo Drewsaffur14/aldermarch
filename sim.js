@@ -91,6 +91,8 @@ const FORMS = {
   wedge:  {name:'Wedge',  desc:'A spearhead with cavalry at the point'},
   loose:  {name:'Loose',  desc:'Spread out, so catapults hit fewer troops'}
 };
+// half the width of the great waterway, in tiles
+const GREAT = {mixed:2.5, meadow:2.2, forest:2.1, rivers:3.1, lakes:3.3, mountains:2.1, frost:2.5, islands:3};
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const UPS = Object.keys(X).filter(k => k !== 'age'), noUps = () => { const o = {}; for (const k of UPS) o[k] = 0; return o; };
 const isBow = D => D.range >= 2 && D.cls !== 'siege' && !D.heal && !D.splash;
@@ -133,7 +135,7 @@ class World {
   /* cfg: {map, players:[{ai:null|'easy'|'normal'|'hard', nm, kd, team}]}, two to four players */
   static create(seed, cfg) {
     if (Array.isArray(cfg)) cfg = {map:'meadow', players:cfg.map(ai => ({ai}))};
-    for (let t = 0; ; t++) { const w = new World(gen((seed + t*7919) >>> 0, cfg)); let ok = !w.s.bad; delete w.s.bad; if (!ok) continue; w.setup();
+    for (let t = 0; ; t++) { const w = new World(gen((seed + t*7919) >>> 0, cfg, t)); let ok = !w.s.bad; delete w.s.bad; if (!ok) continue; w.setup();
       for (const b of w.s.blds) if (b.p && !w.astar(0, w.s.units[0].x, w.s.units[0].y, b.x, b.y, b.x+2, b.y+2, 1, w.s.map==='islands'?1:0).ok) ok = false; if (ok) return w; }
   }
   setup() {
@@ -153,6 +155,8 @@ class World {
     this.s.blds.push(b); this.m.set(b.id, b);
     for (let j=0;j<d.w;j++) for (let i=0;i<d.w;i++) this.s.occ[(y+j)*N+x+i] = b.id;
     return b; }
+  /* which side the front door faces: 0 south, 1 east, 2 north, 3 west. New troops gather there unless a rally point was set */
+  turn(b,q) { const f=k=>{ const h=b.w/2, d=h+.6; return [b.x+h+(k===1?d:k===3?-d:0),b.y+h+(k===0?d:k===2?-d:0)]; }, o=f(b.rot||0), n=f(q); if (hypot(b.rx-o[0],b.ry-o[1])<.01) { b.rx=clamp(n[0],.5,N-.5); b.ry=clamp(n[1],.5,N-.5); } b.rot=q; }
   count() { for (const P of this.s.players) { P.pop = 0; P.cap = 0; }
     for (const u of this.s.units) this.s.players[u.p].pop++;
     for (const P of this.s.players) P.dock = 0; for (const b of this.s.blds) if (b.done) { this.s.players[b.p].cap += B[b.type].cap || 0; if (b.type === 'dock') this.s.players[b.p].dock = 1; }
@@ -167,7 +171,7 @@ class World {
     if (type === 'dock') { let wat=0, lnd=0, out=0, inl=0; const Z=this.zones(); for (let j=-1;j<=w;j++) for (let i=-1;i<=w;i++) { const k=(y+j)*N+x+i, t=s.terr[k], inn=i>=0&&j>=0&&i<w&&j<w; if (inn) { if (t>1||s.res[k]||s.occ[k]) return false; t?wat++:lnd++; } else if (!s.occ[k]&&!s.res[k]) { if (t===1&&Z.size[Z.sea[k]]>=22) out++; else if (t===0) inl++; } } return wat>=3&&lnd>=1&&out>=2&&inl>=1; }
     for (let j=0;j<w;j++) for (let i=0;i<w;i++) { const k=(y+j)*N+x+i; if (s.terr[k]||s.res[k]||s.occ[k]) return false; } return true; }
   /* walls: 1 = open ground, 2 = replaces a piece of the player's own wall, 0 = not here */
-  canWall(p, type, x, y) { if (this.canPlace(type,x,y)) return 1; if (x<1||y<1||x>N-2||y>N-2) return 0; const b=this.m.get(this.s.occ[y*N+x]); return b&&b.p===p&&b.type!==type&&(type==='gate'?b.type==='wall'||b.type==='palisade':type==='wall'&&b.type==='palisade')?2:0; }
+  canWall(p, type, x, y, back) { if (this.canPlace(type,x,y)) return 1; if (x<1||y<1||x>N-2||y>N-2) return 0; const b=this.m.get(this.s.occ[y*N+x]); return b&&b.p===p&&b.type!==type&&(type==='gate'?b.type==='wall'||b.type==='palisade':back?b.type==='gate':type==='wall'&&b.type==='palisade')?2:0; }
   afford(p, c) { const r = this.s.players[p].res; return r[0]>=c[0]&&r[1]>=c[1]&&r[2]>=c[2]&&r[3]>=c[3]; }
   pay(p, c, k) { const r = this.s.players[p].res; for (let i=0;i<4;i++) r[i] -= c[i]*(k||1); }
   /* what a queue item costs, and why it may be unavailable */
@@ -189,7 +193,7 @@ class World {
       g.forEach((u,k) => { this.clear(u); u.o = c.a&&mil(u) ? 'amove' : 'move'; [u.tx,u.ty] = slots[k]; u.hx=u.tx; u.hy=u.ty; this.go(u, u.tx|0, u.ty|0, u.tx|0, u.ty|0, 0); }); } return true; }
     case 'form': { const g=mine.filter(u=>mil(u)&&!ship(u)), f=has(FORMS,c.f)?c.f:0; if (!g.length) return false; for (const u of g) { u.fk=f; u.fg=0; u.sp=0; } if (!f||g.length<3||g.some(u=>u.tg)) return true;
       const go=g.filter(u=>u.o==='move'||u.o==='amove'), on=go.length*2>g.length; let x=0,y=0; for (const u of on?go:g) { x+=on?u.tx:u.x; y+=on?u.ty:u.y; } const k=on?go.length:g.length; this.formUp(p,g,x/k,y/k,f,on&&go[0].o==='amove'?1:0); return true; }
-    case 'lock': { const b=this.m.get(c.id); if (!b||b.type!=='gate'||b.p!==p) return false; const v=c.v?1:0, q=[b], seen=new Set([b.id]); while (q.length) { const g=q.pop(); g.lock=v; for (let k=0;k<4;k++) { const e=this.m.get(s.occ[(g.y+DY[k])*N+g.x+DX[k]]); if (e&&e.type==='gate'&&e.p===p&&!seen.has(e.id)) { seen.add(e.id); q.push(e); } } } return true; }
+    case 'lock': { const b=this.m.get(c.id); if (!b||b.type!=='gate'||b.p!==p) return false; const v=c.v?1:0, q=[b], seen=new Set([b.id]); while (q.length) { const g=q.pop(); g.lock=v; for (let k=0;k<8;k++) { const e=this.m.get(s.occ[(g.y+DY[k])*N+g.x+DX[k]]); if (e&&e.type==='gate'&&e.p===p&&!seen.has(e.id)) { seen.add(e.id); q.push(e); } } } return true; }
     case 'target': { const t = this.m.get(c.id); if (!t) return false;
       for (const u of mine) {
         if (this.foe(p,t.p)) { this.clear(u); if (u.type==='fisher') continue; if (U[u.type].heal) { u.o = 'move'; u.tx = clamp(t.x,.5,N-.5); u.ty = clamp(t.y,.5,N-.5); this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,3); } else { u.o = 'atk'; u.tg = t.id; } }
@@ -202,11 +206,12 @@ class World {
       return true; }
     case 'gather': { const i = c.i|0; if (!s.res[i]) return false; for (const u of mine) if (u.type === 'villager' || (u.type === 'fisher' && s.res[i] === 5)) { this.clear(u); this.toRes(u, i); } return true; }
     case 'build': { const d = B[c.b], w = mine.filter(u=>u.type==='villager'); if (!d || !w.length || P.age < d.age || !this.afford(p,d.cost) || !this.canPlace(c.b,c.x|0,c.y|0)) return false;
-      this.pay(p,d.cost); const b = this.addB(p,c.b,c.x|0,c.y|0); for (const u of w) { this.clear(u); u.o='build'; u.tg=b.id; this.goB(u,b); } return true; }
+      this.pay(p,d.cost); const b = this.addB(p,c.b,c.x|0,c.y|0); if (c.q) this.turn(b,c.q|0); for (const u of w) { this.clear(u); u.o='build'; u.tg=b.id; this.goB(u,b); } return true; }
     case 'wall': { const k = has(B,c.b)&&B[c.b].wall ? c.b : 'wall', d = B[k], w = mine.filter(u=>u.type==='villager'); if (!w.length || P.age < d.age) return false; let first = null;
-      for (const i of (c.tiles||[]).slice(0,40)) { const x=i%N, y=i/N|0, ok=this.canWall(p,k,x,y); if (!ok||!this.afford(p,d.cost)) continue; if (ok===1&&s.units.some(e=>this.foe(e.p,p)&&(e.x|0)===x&&(e.y|0)===y)) continue;
-        if (ok===2) { const o=this.m.get(s.occ[i]); this.m.delete(o.id); s.blds.splice(s.blds.indexOf(o),1); s.occ[i]=0; } this.pay(p,d.cost); const b=this.addB(p,k,x,y); first = first||b; }
+      for (const i of (c.tiles||[]).slice(0,40)) { const x=i%N, y=i/N|0, ok=this.canWall(p,k,x,y,k!=='gate'&&c.v); if (!ok||!this.afford(p,d.cost)) continue; if (ok===1&&s.units.some(e=>this.foe(e.p,p)&&(e.x|0)===x&&(e.y|0)===y)) continue;
+        if (ok===2) { const o=this.m.get(s.occ[i]); this.m.delete(o.id); s.blds.splice(s.blds.indexOf(o),1); s.occ[i]=0; } this.pay(p,d.cost); const b=this.addB(p,k,x,y); if (k==='gate') b.ns=c.q|0; first = first||b; }
       if (first) for (const u of w) { this.clear(u); u.o='build'; u.tg=first.id; this.goB(u,first); } return !!first; }
+    case 'turn': { const b = this.m.get(c.id); if (!b||!b.b||b.p!==p||b.type==='dock'||(B[b.type].wall&&b.type!=='gate')) return false; if (b.type==='gate') b.ns=c.q&3; else this.turn(b,c.q&3); return true; }
     case 'train': { const b = this.m.get(c.id), it = this.item(p,c.u); if (!b||!b.b||b.p!==p||!b.done||!it||!it.ok||b.q.length>=8||!this.afford(p,it.cost)) return false;
       if ((U[c.u]||X[c.u]).at !== b.type) return false;
       this.pay(p,it.cost); b.q.push(c.u); if (X[c.u]) P.busy[c.u]=1; return true; }
@@ -385,7 +390,7 @@ class World {
   spread() { const s=this.s, cell=new Map(); for (const u of s.units) { if (u.act===3) continue; const k=(u.y|0)*N+(u.x|0); let a=cell.get(k); if (!a) cell.set(k,a=[]); a.push(u); }
     for (const u of s.units) { if (u.act===3||(u.o==='gather')) continue; let ax=0,ay=0; const cx=u.x|0,cy=u.y|0, ru=U[u.type].cls==='cav'?.38:U[u.type].cls==='siege'?.6:U[u.type].cls==='ship'?.75:.3;
       for (let j=-1;j<=1;j++) for (let i=-1;i<=1;i++) { const a=cell.get((cy+j)*N+cx+i); if (a) for (const v of a) { if (v===u||v.o==='gather') continue; const R=ru+(U[v.type].cls==='cav'?.38:U[v.type].cls==='siege'?.6:U[v.type].cls==='ship'?.75:.3); let dx=u.x-v.x,dy=u.y-v.y,d=hypot(dx,dy); if (d>=R) continue; if (d<.01) { dx=u.id>v.id?.1:-.1; dy=((u.id*7+v.id)%5-2)*.05*(u.id>v.id?1:-1); d=hypot(dx,dy)||1; } const f=(R-d)*.22; ax+=dx/d*f; ay+=dy/d*f; } }
-      if (u.act===2) { ax*=.4; ay*=.4; } if (ax||ay) { ax=clamp(ax,-.12,.12); ay=clamp(ay,-.12,.12); const x=clamp(u.x+ax,.3,N-.3), y=clamp(u.y+ay,.3,N-.3), D=this.dom(u), j=(y|0)*N+(x|0); if (this.pass(u.p,j,D)&&(D!==1||(s.terr[j]===1)===(s.terr[(u.y|0)*N+(u.x|0)]===1))) { u.x=x; u.y=y; } } } }
+      if (u.act===2) { ax*=.4; ay*=.4; } if (ax||ay) { ax=clamp(ax,-.12,.12); ay=clamp(ay,-.12,.12); const x=clamp(u.x+ax,.3,N-.3), y=clamp(u.y+ay,.3,N-.3), D=this.dom(u), j=(y|0)*N+(x|0); const mx=x|0,my=y|0,ox=u.x|0,oy=u.y|0; if (this.pass(u.p,j,D)&&(mx===ox||my===oy||(this.pass(u.p,oy*N+mx,D)&&this.pass(u.p,my*N+ox,D)))&&(D!==1||(s.terr[j]===1)===(s.terr[(u.y|0)*N+(u.x|0)]===1))) { u.x=x; u.y=y; } } } }
   bld(b) { if (!b.done) return; const s=this.s, P=s.players[b.p], D=B[b.type];
     if (D.atk) { if (b.cd>0) b.cd--; else if ((s.tick+b.id)%5===0) { const c=[]; for (const e of s.units) if (this.foe(e.p,b.p)&&e.hp>0) { const d=this.dB(e.x,e.y,b); if (d<=D.range) c.push([d,e]); } if (c.length) { c.sort((x,y)=>x[0]-y[0]||x[1].id-y[1].id); b.cd=Math.round(D.cd*TPS); for (let i=0;i<D.arrows;i++) this.shoot(b,b.x+b.w/2,b.y,c[i%c.length][1],D.atk+P.up.arrows,'arrow'); } } }
     if (!b.q.length) return; const k=b.q[0], it=this.item(b.p,k); if (U[k]&&P.pop>=P.cap&&b.qt===0) { b.wait=1; return; } b.wait=0; b.qt+=(P.kd==='eastmark'&&U[k]&&U[k].cls==='cav'?1.35:1)*(U[k]&&k!=='villager'?1+.15*P.up.drill:1)/(it.time*TPS); if (b.qt<1) return;
@@ -463,7 +468,7 @@ class World {
 /* ---------- land generator ---------- */
 /* a random direction, without sines so that every device agrees */
 const ring = R => { for (;;) { const x=R()*2-1, y=R()*2-1, l=hypot(x,y); if (l>.1&&l<=1) return [x/l,y/l]; } };
-function gen(seed, cfg) {
+function gen(seed, cfg, tries=0) {
   N=SIZES[has(SIZES,cfg.size)?cfg.size:'small']; const map=has(MAPS,cfg.map)?cfg.map:'mixed', NN=N*N, zero=()=>new Array(NN).fill(0);
   const s={v:3,N,seed,map,rng:seed|0,tick:0,next:1,over:0,winner:-1,price:[100,100,100],terr:zero(),res:zero(),amt:zero(),occ:zero(),units:[],blds:[],shots:[],
     players:cfg.players.map((q,p)=>({nm:String(q.nm||(q.ai?'Rival':'Player')).slice(0,16),kd:has(KD,q.kd)?q.kd:'harrow',team:q.team===undefined?p:q.team|0,res:[200,200,100,60],age:0,pop:0,cap:0,dead:0,got:[0,0,0,0],up:noUps(),busy:{},hitT:0,hitX:0,hitY:0,st:{kills:0,lost:0,razed:0,got:0,made:0},ai:has(DIFF,q.ai)?{d:q.ai,att:0,wave:DIFF[q.ai].wave,start:0}:null}))};
@@ -487,7 +492,17 @@ function gen(seed, cfg) {
   const stamp=(x,y,rad,t)=>{ for (let j=Math.floor(y-rad);j<=y+rad;j++) for (let i=Math.floor(x-rad);i<=x+rad;i++) if (inside(i,j,0)&&hypot(i-x,j-y)<=rad&&home(i,j)>9.5) set(i,j,t); };
   const river=(x,y,dx,dy,len,first,gap,wide)=>{ const l=hypot(dx,dy); dx/=l; dy/=l; let bend=0, aim=0, cross=[], next=first; for (let k=0;k<len;k+=.5) { if (k%6===0) aim=(R()-.5)*9*Math.min(1,k/12); bend+=(aim-bend)*.07; const px=x+dx*k-dy*bend, py=y+dy*k+dx*bend; if (!inside(px,py,-3)) break; stamp(px,py,wide,1); if (k>=next) { cross.push([px,py]); next+=gap; } } return cross; };
   const fords=[]; if (rivers) { const w=N>100?1.9:1.5, pairs=[]; for (let a=0;a<count;a++) for (let b=a+1;b<count;b++) pairs.push([homes[a],homes[b]]); for (let k=0;k<rivers;k++) { const [a,b]=pairs[(k+(R()*pairs.length|0))%pairs.length], f=k&&pairs.length===1?.3+R()*.4:.5, mx=a[0]+1+(b[0]-a[0])*f, my=a[1]+1+(b[1]-a[1])*f, tw=(R()-.5)*(k?1.6:.7); let dx=-(b[1]-a[1]), dy=b[0]-a[0]; [dx,dy]=[dx-dy*tw,dy+dx*tw]; const W=k?w*.85:w; fords.push(...river(mx,my,dx,dy,N*1.5,N*(.05+R()*.08),N*.17,W),...river(mx,my,-dx,-dy,N*1.5,N*(.1+R()*.08),N*.17,W)); } }
-  for (const [x,y] of fords) for (let j=-4;j<=4;j++) for (let i=-4;i<=4;i++) { const a=Math.round(x)+i,b=Math.round(y)+j; if (inside(a,b,1)&&hypot(a-x,b-y)<=3.1) { const t=s.terr[b*N+a]; if (t===1) set(a,b,3); else if (t===2) set(a,b,0); } }
+  // the great waterway: one broad channel that passes near every town and joins the lakes, rivers and seas together
+  const landing=[]; { const wide=(GREAT[map]||2)+Math.min(1,(N-64)/96)*.8, lie=field(N>100?22:15), quay=[]; for (const h of homes) { let best=null,bv=1e9; for (let t=0;t<70;t++) { const [ax,ay]=ring(R), D=18.5+R()*2, x=h[0]+1+ax*D, y=h[1]+1+ay*D; if (!inside(x,y,5)) continue; const other=homes.some(q=>q!==h&&hypot(x-q[0]-1,y-q[1]-1)<17); let wet=0; for (let k=0;k<8;k++) if (s.terr[Math.round(y+DY[k]*3)*N+Math.round(x+DX[k]*3)]===1) wet++; const v=lie[Math.round(y)*N+Math.round(x)]-wet*.12+(other?3:0); if (v<bv) { bv=v; best=[Math.round(x),Math.round(y)]; } } if (best) quay.push(best); }
+    // cheapest winding course through the low ground, using water that is already there and keeping clear of towns
+    const course=(a,b)=>{ const d=new Float64Array(NN).fill(1e9), pr=new Int32Array(NN).fill(-1), from=a[1]*N+a[0], to=b[1]*N+b[0]; heapI.length=heapF.length=0; d[from]=0; hpush(from,0); while (heapI.length) { const f=heapF[0], c=hpop(); if (c===to) break; if (f>d[c]) continue; const cx=c%N, cy=c/N|0; for (let q=0;q<8;q++) { const x=cx+DX[q],y=cy+DY[q]; if (!inside(x,y,3)) continue; const i=y*N+x, hm=home(x,y); let w=s.terr[i]===1?.35:.5+Math.max(0,lie[i])*Math.max(0,lie[i])*3.2; if (hm<12.6+wide) w+=(12.6+wide-hm)*14; const v=f+(q>3?14:10)*w; if (v<d[i]) { d[i]=v; pr[i]=c; hpush(i,v); } } } const out=[]; for (let c=to;c>=0;c=pr[c]) out.push(c); return out; };
+    const dig=(x,y,rad)=>{ for (let j=Math.floor(y-rad);j<=y+rad;j++) for (let i=Math.floor(x-rad);i<=x+rad;i++) if (inside(i,j,1)&&hypot(i-x,j-y)<=rad+(lie[j*N+i]-.8)*.9&&home(i,j)>11.6&&s.terr[j*N+i]!==3) set(i,j,1); };
+    const done=quay.slice(0,1), rest=quay.slice(1), fords2=[]; while (rest.length) { let k=0,m=0,bd=1e9; done.forEach((a,i)=>rest.forEach((b,j)=>{ const d=hypot(a[0]-b[0],a[1]-b[1]); if (d<bd) { bd=d; k=i; m=j; } })); const way=course(done[k],rest[m]); let run=0, next=N*.1+R()*N*.06; const old=way.map(c=>s.terr[c]===1); way.forEach((c,i)=>{ dig(c%N,c/N|0,wide); run++; if (run>=next&&!old[i]&&way.length-i>7&&i>7) { fords2.push([c%N,c/N|0]); next+=N*.24; } }); done.push(rest.splice(m,1)[0]); }
+    for (const q of quay) { dig(q[0],q[1],5.2+wide*.25); for (let j=-10;j<=10;j++) for (let i=-10;i<=10;i++) if (inside(q[0]+i,q[1]+j,1)&&hypot(i,j)<10&&s.terr[(q[1]+j)*N+q[0]+i]===2) set(q[0]+i,q[1]+j,0); } landing.push(...quay);
+    if (!isles) fords.push(...fords2.map(f=>[f[0],f[1],wide+1.7])); else for (const q of quay) dig(q[0],q[1],6); }
+  for (const [x,y,big] of fords) { const e=big||3.1; for (let j=-7;j<=7;j++) for (let i=-7;i<=7;i++) { const a=Math.round(x)+i,b=Math.round(y)+j; if (inside(a,b,1)&&hypot(a-x,b-y)<=e) { const t=s.terr[b*N+a]; if (t===1) set(a,b,3); else if (t===2) set(a,b,0); } } }
+  // try another land if some town cannot reach the shared water
+  if (tries<14) { const Z=new Uint8Array(NN), q=[]; let at=-1; for (let i=0;i<NN;i++) if (s.terr[i]===1&&home(i%N,i/N|0)<17.5) { at=i; break; } if (at>=0) { Z[at]=1; q.push(at); while (q.length) { const c=q.pop(); for (let k=0;k<4;k++) { const x=c%N+DX[k], y=(c/N|0)+DY[k], j=y*N+x; if (inside(x,y,0)&&!Z[j]&&(s.terr[j]===1||s.terr[j]===3)) { Z[j]=1; q.push(j); } } } } for (const h of homes) { let n=0; for (let j=-19;j<=19;j++) for (let i=-19;i<=19;i++) { const x=h[0]+1+i,y=h[1]+1+j; if (inside(x,y,0)&&hypot(i,j)<=18.5&&Z[y*N+x]&&s.terr[y*N+x]===1) n++; } if (n<22) s.bad=1; } }
   // forests
   top(wood,pF,(x,y,i)=>!s.terr[i]&&inside(x,y,1)&&home(x,y)>10.5,(x,y)=>node(x,y,1));
   const free=(x,y,m)=>inside(x,y,1)&&!s.terr[y*N+x]&&!s.res[y*N+x]&&home(x,y)>m;
@@ -501,6 +516,8 @@ function gen(seed, cfg) {
   const lode=(k,n,h,far)=>{ for (let t=0;t<90;t++) { let x,y; if (h) { const [a,b]=ring(R), D=15+R()*(far-15); x=Math.round(h[0]+1+a*D); y=Math.round(h[1]+1+b*D); } else { x=3+R()*(N-6)|0; y=3+R()*(N-6)|0; } if (!inside(x,y,3)||home(x,y)<14||(h&&hypot(x-h[0]-1,y-h[1]-1)>home(x,y)+.01)||!free(x,y,14)||A.d[y*N+x]>=1e9) continue; let near=false; for (let j=-6;j<=6&&!near;j++) for (let i=-6;i<=6;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]>1) { near=true; break; } if (near) continue; blob(x,y,n,k,12); return; } };
   // each settlement gets its own share close by, and the rest lies anywhere
   for (const [k,rate] of [[3,4.6*rich],[4,3.2*rich],[2,2.8]]) { const all=Math.max(count,Math.round(area*rate)), own=Math.max(1,Math.min(3,Math.round(all*.6/count))); for (let i=0;i<own;i++) for (const h of homes) lode(k,5,h,Math.min(32,18+N*.1+i*3)); for (let i=own*count;i<all;i++) lode(k,5,null,0); }
+  // landings: no trees along the shore beside each town, so there is always room for a dock
+  for (const [a,b] of landing) for (let j=-11;j<=11;j++) for (let i=-11;i<=11;i++) { const x=a+i,y=b+j; if (!inside(x,y,3)||hypot(i,j)>11||s.res[y*N+x]!==1||home(x,y)>20) continue; let wet=false; for (let v=-3;v<=3&&!wet;v++) for (let u=-3;u<=3;u++) if (s.terr[(y+v)*N+x+u]===1) { wet=true; break; } if (wet) { s.res[y*N+x]=0; s.amt[y*N+x]=0; } }
   // shoals of fish, some within reach of the shore
   const sea=[]; for (let y=1;y<N-1;y++) for (let x=1;x<N-1;x++) if (s.terr[y*N+x]===1) { let n=0; for (let q=0;q<8;q++) if (s.terr[(y+DY[q])*N+x+DX[q]]===1) n++; if (n>=5) sea.push([x,y]); }
   for (let c=0,want=Math.round(sea.length/38),t=0;c<want&&t<want*14;t++) { const [x,y]=sea[R()*sea.length|0]; let near=0; for (let j=-3;j<=3;j++) for (let i=-3;i<=3;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]===5) near++; if (near) continue; node(x,y,5); for (let q=0;q<2;q++) { const k=R()*8|0,a=x+DX[k],b=y+DY[k]; if (inside(a,b,1)&&s.terr[b*N+a]===1&&!s.res[b*N+a]) node(a,b,5); } c++; }
@@ -509,11 +526,11 @@ function gen(seed, cfg) {
 /* checks an order that came over the network; returns a safe copy or null */
 function clean(c, p) {
   if (!c||typeof c!=='object') return null; const o={p}, num=v=>typeof v==='number'&&isFinite(v), int=v=>Number.isInteger(v)&&v>=0&&v<1e7;
-  if (!['move','target','gather','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock'].includes(c.t)) return null; o.t=c.t;
+  if (!['move','target','gather','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock','turn'].includes(c.t)) return null; o.t=c.t;
   if (c.ids!==undefined) { if (!Array.isArray(c.ids)||c.ids.length>POPMAX||!c.ids.every(int)) return null; o.ids=[...new Set(c.ids)]; }
   for (const k of ['x','y']) if (c[k]!==undefined) { if (!num(c[k])) return null; o[k]=clamp(c[k],0,N); }
   for (const k of ['id','i','r']) if (c[k]!==undefined) { if (!int(c[k])) return null; o[k]=c[k]; }
-  if (o.i!==undefined&&o.i>=N*N) return null; if (c.a) o.a=1; if (c.v) o.v=1; if (has(FORMS,c.f)) o.f=c.f; if (c.d==='sell'||c.d==='buy') o.d=c.d;
+  if (o.i!==undefined&&o.i>=N*N) return null; if (c.a) o.a=1; if (c.v) o.v=1; if (c.q===1||c.q===2||c.q===3) o.q=c.q; if (has(FORMS,c.f)) o.f=c.f; if (c.d==='sell'||c.d==='buy') o.d=c.d;
   if (c.u!==undefined) { if (!has(U,c.u)&&!has(X,c.u)) return null; o.u=c.u; } if (c.b!==undefined) { if (!has(B,c.b)) return null; o.b=c.b; }
   if (c.tiles!==undefined) { if (!Array.isArray(c.tiles)||c.tiles.length>40||!c.tiles.every(v=>int(v)&&v<N*N)) return null; o.tiles=c.tiles.slice(); }
   if (c.t==='train'&&!o.u||c.t==='build'&&!o.b) return null; return o;
