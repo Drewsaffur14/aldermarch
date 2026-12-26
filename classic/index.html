@@ -113,7 +113,7 @@ canvas{display:block}
 #acts,#queue{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 2px 0;touch-action:pan-x;scrollbar-width:none}
 #queue{padding-bottom:0}#acts::-webkit-scrollbar,#queue::-webkit-scrollbar{display:none}
 .act{flex:none;width:82px;min-height:96px;border-radius:10px;background:var(--oak2);display:flex;flex-direction:column;align-items:center;padding:4px 3px 5px;font-weight:700;font-size:13px;line-height:1.05;text-align:center;gap:2px;touch-action:pan-x}
-.act canvas{width:44px;height:44px}.act:active{background:var(--line)}
+.act.on{box-shadow:inset 0 0 0 3px #ffcf3d}.act canvas{width:44px;height:44px}.act:active{background:var(--line)}
 .act .cost{display:flex;flex-wrap:wrap;justify-content:center;gap:0 5px;margin-top:auto;font-size:13px}.act .cost span{display:flex;align-items:center;gap:1px}.act .cost svg{width:12px;height:12px}
 .act.off{opacity:.5}.act.lock{opacity:.35}
 .qi{flex:none;width:40px;height:40px;border-radius:8px;background:#6fa84f;position:relative;overflow:hidden}.qi canvas{width:40px;height:40px}.qi i{position:absolute;left:0;bottom:0;height:6px;background:var(--gold)}
@@ -147,15 +147,17 @@ canvas{display:block}
 <li><b>Economy:</b> villagers carry goods to a town center or storehouse, so build storehouses close to woods and mines. Farms never run out.</li>
 <li><b>Fighting:</b> spears beat cavalry, cavalry beats archers, archers beat infantry. Bring rams or trebuchets for buildings.</li>
 <li><b>Market:</b> sell spare goods for gold when your mines run dry, or buy what you lack.</li>
+<li><b>Walls:</b> drag to draw a wall, then add a gate. Gates open only for you and your allies.</li>
+<li><b>Formations:</b> select three or more troops and pick one, or press F.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="../sim.js?v=1798305435"></script>
-<script src="art.js?v=1798305435"></script>
-<script src="../sound.js?v=1798305435"></script>
-<script src="../net.js?v=1798305435"></script>
-<script src="game.js?v=1798305435"></script>
+<script src="../sim.js?v=1798308540"></script>
+<script src="art.js?v=1798308540"></script>
+<script src="../sound.js?v=1798308540"></script>
+<script src="../net.js?v=1798308540"></script>
+<script src="game.js?v=1798308540"></script>
 </body>
 </html>
