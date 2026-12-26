@@ -1,6 +1,7 @@
 /* Aldermarch multiplayer. Every device runs the same rules on the same orders ("lockstep"):
    the host collects orders and sends numbered turns, five a second; nobody sends the battlefield itself.
-   Links: a direct browser-to-browser link (PeerJS) on a normal website, or the page's live room inside Claude.
+   Links: on a normal website, a direct browser-to-browser link (PeerJS), falling back to a public message relay
+   (MQTT over a secure websocket) on networks that block direct links; inside Claude, the page's live room.
    Lost messages are asked for again, and a device that drifts or reconnects is sent a fresh copy of the match. */
 const Net = (() => {
 const TURN=4, PRE='aldermarch-v1-', rnd=n=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(v=>a[v%a.length]).join(''); };
@@ -13,12 +14,36 @@ async function link(code,host,on){
     let R; try { R=await room.join('am-'+code.toLowerCase()); } catch(e) { throw Error('Could not open a match room here.'); } let denied=false;
     R.on('m',m=>{ if (m.sameTab||m.kind!=='viewer') return; const d=m.data; if (d&&(!d.to||d.to===me())) on.msg(d.d,m.peer); }); const me=()=>{ const p=R.peers().find(p=>p.sameTab); return p&&p.peer; }; R.onPeers(c=>c.left.forEach(p=>on.gone(p.peer)));
     return {send:(d,to)=>R.emit('m',{to,d}).catch(e=>{ if (e&&e.code==='not_permitted'&&!denied) { denied=true; on.fail('Ask the owner to share this page with you as a Contributor to play together.'); } }),close:()=>R.leave().catch(()=>{}),slow:1}; }
+  return host?hostLinks(code,on):guestLink(code,on);
+}
+/* the host listens everywhere; ids carry a prefix so replies go back the way they came */
+async function hostLinks(code,on){ const ls=[], add=(k,l)=>{ ls.push([k,l]); }, sub=k=>({msg:(d,f)=>on.msg(d,k+f),gone:f=>on.gone(k+f),fail:on.fail}); let taken=false;
+  const all=[p2p(code,true,sub('p:')).then(l=>add('p:',l),e=>{ if (e.message==='taken') taken=true; throw e; }),...RELAYS().map((u,i)=>relay(u,code,true,sub('r'+i+':')).then(l=>add('r'+i+':',l)))]; all.forEach(p=>p.catch(()=>{}));
+  try { await Promise.any(all); } catch(e) { throw Error(taken?'taken':'Could not connect. Check your internet connection.'); } await Promise.race([Promise.allSettled(all),new Promise(r=>setTimeout(r,2500))]); if (taken) { ls.forEach(([,l])=>l.close()); throw Error('taken'); }
+  return {send:(d,to)=>{ for (const [k,l] of ls) if (!to) l.send(d); else if (to.startsWith(k)) l.send(d,to.slice(k.length)); },close:()=>ls.forEach(([,l])=>l.close())}; }
+async function guestLink(code,on){ try { return await p2p(code,false,on); } catch(e) {} let up=0; for (const u of RELAYS()) { try { return await relay(u,code,false,on); } catch(e) { if (e.message==='silent') up++; } } throw Error(up?'No match found with that code.':'Could not connect. Check your internet connection.'); }
+
+/* ---- a very small MQTT 3.1.1 client: connect, subscribe, publish, keep alive ---- */
+const RELAYS=()=>window.AM_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+function relay(url,code,host,on){ return new Promise((ok,no)=>{ const E=new TextEncoder(), D=new TextDecoder(), base='aldermarch/v1/'+code+'/', id=rnd(10); let ws, up=false, dead=false, buf=new Uint8Array(0), beat=0;
+  const st=t=>{ const b=E.encode(t); return [b.length>>8,b.length&255,...b]; }, pk=(h,body)=>{ let n=body.length; const l=[]; do { let b=n%128; n=n>>7; l.push(n?b|128:b); } while (n); const o=new Uint8Array(1+l.length+body.length); o[0]=h; o.set(l,1); o.set(body,1+l.length); if (ws.readyState===1) ws.send(o); };
+  const pub=(t,m)=>{ const T=st(base+t), P=E.encode(JSON.stringify(m)), o=new Uint8Array(T.length+P.length); o.set(T); o.set(P,T.length); pk(0x30,o); }, mine=host?['h']:['g/'+id,'all'];
+  const api={send:(d,to)=>host?pub(to?'g/'+to:'all',{f:'host',d}):pub('h',{f:id,d}),close:()=>{ dead=true; clearInterval(beat); setTimeout(()=>{ try { ws.close(); } catch(e){} },300); }};
+  const got=(h,b)=>{ const t=h>>4; if (t===2) { if (b[1]) { ws.close(); return; } mine.forEach((q,i)=>pk(0x82,new Uint8Array([0,i+1,...st(base+q),0]))); } else if (t===9) { if (host) { if (!up) { up=true; ok(api); } } else if (!up) pub('h',{f:id,hi:1}); }
+    else if (t===3) { const n=b[0]<<8|b[1], at=2+n+(h&6?2:0); let m; try { m=JSON.parse(D.decode(b.subarray(at))); } catch(e) { return; } if (!m||typeof m.f!=='string'||m.f.length>12) return; if (m.hi) { if (host) pub('g/'+m.f,{f:'host',yo:1}); else return; } else if (m.yo) { if (!up&&!host) { up=true; ok(api); } } else if (up) on.msg(m.d,m.f); } };
+  const open=()=>{ if (dead) return; try { ws=new WebSocket(url,'mqtt'); } catch(e) { no(e); return; } ws.binaryType='arraybuffer'; buf=new Uint8Array(0); ws.onopen=()=>pk(0x10,new Uint8Array([...st('MQTT'),4,2,0,60,...st('am'+id)]));
+    ws.onmessage=e=>{ const a=new Uint8Array(e.data), j=new Uint8Array(buf.length+a.length); j.set(buf); j.set(a,buf.length); buf=j; for (;;) { if (buf.length<2) return; let n=0,m=1,i=1,b; do { if (i>=buf.length) return; b=buf[i++]; n+=(b&127)*m; m*=128; } while (b&128); if (buf.length<i+n) return; const h=buf[0], body=buf.slice(i,i+n); buf=buf.slice(i+n); got(h,body); } }; ws.onclose=()=>{ if (up&&!dead) setTimeout(open,1500); else if (!up) { dead=true; no(Error('down')); } }; };
+  open(); beat=setInterval(()=>pk(0xC0,new Uint8Array(0)),25000); setTimeout(()=>{ if (!up) { const live=ws&&ws.readyState===1; api.close(); no(Error(live?'silent':'down')); } },6000); }); }
+
+/* ---- direct browser-to-browser link ---- */
+async function p2p(code,host,on){
+  if (window.AM_NOP2P) throw Error('off');
   if (!window.Peer) await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='peerjs.min.js'; s.onload=ok; s.onerror=()=>no(Error('Could not load multiplayer. Check your connection.')); document.head.append(s); });
   return new Promise((ok,no)=>{ const cs=new Map(), id=PRE+code, P=host?new Peer(id,window.AM_PEER||{}):new Peer(window.AM_PEER||{}); let up=false; const api={send:(d,to)=>{ for (const [k,c] of cs) if ((!to||to===k)&&c.open) c.send(d); },close:()=>P.destroy()};
     const wire=c=>{ cs.set(c.peer,c); c.on('data',d=>on.msg(d,c.peer)); c.on('close',()=>{ if (cs.get(c.peer)===c) { cs.delete(c.peer); on.gone(c.peer); } }); c.on('error',()=>{}); };
     P.on('open',()=>{ if (host) { up=true; ok(api); } else { const c=P.connect(id,{reliable:true,serialization:'json'}); wire(c); c.on('open',()=>{ up=true; ok(api); }); } }); P.on('connection',c=>{ if (host) wire(c); else c.close(); });
     P.on('disconnected',()=>{ if (!P.destroyed) setTimeout(()=>{ try { P.reconnect(); } catch(e){} },1500); }); P.on('error',e=>{ if (up) return; P.destroy(); no(Error(e.type==='peer-unavailable'?'No match found with that code.':e.type==='unavailable-id'?'taken':'Could not connect. Check your internet connection.')); });
-    setTimeout(()=>{ if (!up) { P.destroy(); no(Error('Could not reach the host. Some school and work networks block direct connections.')); } },15000); }); }
+    setTimeout(()=>{ if (!up) { P.destroy(); no(Error('Could not reach the host. Some school and work networks block direct connections.')); } },host?9000:7000); }); }
 
 let L=null, H=false, ui=null, S=null;
 const send=(d,to)=>{ if (L) try { L.send(d,to); } catch(e){} };
@@ -66,7 +91,7 @@ function tick(){ if (!S) return; const now=performance.now(), k=S.tN++;
   if (H) { if (!S.on) { S.slots.forEach(s=>{ if (s.peer&&now-s.seen>12000) hostGone(s.peer); }); if (S&&k%40===0) lobby(); return; }
     if (k%14===0) goAll(); const want=Math.floor((now-S.t0)/(TURN*50)); let n=0; while (S.made<want&&n++<40) { S.turns.set(S.made++,S.q); S.q=[]; } if (want-S.made>40) S.t0+=(want-S.made)*TURN*50; for (const j of [...S.turns.keys()]) { if (j>=S.made-900) break; S.turns.delete(j); }
     if (n) S.slots.forEach((s,i)=>{ if (s.peer&&s.rdy) turnsTo(i,Math.max(0,S.made-Math.max(3,n)),Math.max(3,n)); }); S.slots.forEach((s,i)=>{ if (s.peer&&now-s.seen>14000) { s.peer=null; drop(i); } if (s.big&&s.peer&&s.big.at<s.big.p.length&&(!L.slow||k%2===0)) { send({k:'part',id:s.big.id,i:s.big.at,of:s.big.p.length,d:s.big.p[s.big.at]},s.peer); s.big.at++; } }); return; }
-  if (!S.host||!S.on) { if (k%30===29) send(S.hello,S.host||undefined); if (!S.host&&now-S.seenHost>14000) { stop(); ui.fail('No match found with that code.'); return; } if (S.host&&(S.lost===2||now-S.seenHost>15000)) { stop(); ui.fail('The host closed the match.'); } if (k%4||!S||!S.on) return; }
+  if (!S.host||!S.on) { if (k%30===29) send(S.hello,S.host||undefined); if (!S.host&&now-S.seenHost>12000) { stop(); ui.fail('No match found with that code.'); return; } if (S.host&&(S.lost===2||now-S.seenHost>15000)) { stop(); ui.fail('The host closed the match.'); } if (k%4||!S||!S.on) return; }
   if (k%4===0&&S.out.length) send({k:'cmd',q:S.out.slice(0,12)},S.host); if (k%20===0) send({k:'ping'},S.host); if (k%6===0&&!S.parts&&S.on&&!S.turns.has(S.need)&&(S.top||0)>S.need) send({k:'need',n:S.need},S.host);
   if (S.parts&&now-S.partT>900) { S.partT=now; send({k:'miss',id:S.partId,l:S.parts.map((x,i)=>x===null?i:-1).filter(i=>i>=0).slice(0,12)},S.host); }
   const quiet=now-S.seenHost; if (quiet>3500&&!S.warned) { S.warned=1; ui.wait(true); } else if (quiet<1000) ui.wait(false); if (S.warned&&k%30===0) send(S.hello,S.host); if (S.lost===2||(S.lost===1&&quiet>4000)||quiet>25000) { const w=S.world, sl=S.slot; stop(); ui.hostLost(w,sl); } }
