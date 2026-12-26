@@ -5,8 +5,8 @@ try { Object.assign(on, JSON.parse(localStorage.getItem('aldermarch-sound')||'{}
 function wake(){ try { if (!A) { A=new (window.AudioContext||window.webkitAudioContext)(); fxG=A.createGain(); muG=A.createGain(); fxG.gain.value=.5; muG.gain.value=.16; fxG.connect(A.destination); muG.connect(A.destination);
     noise=A.createBuffer(1,A.sampleRate,A.sampleRate); const d=noise.getChannelData(0); for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1; timer=setInterval(lute,420); }
   if (A.state!=='running') A.resume(); } catch(e){} }
-for (const t of ['pointerdown','keydown']) addEventListener(t,wake,true);
-document.addEventListener('visibilitychange',()=>{ if (A) document.hidden?A.suspend():A.resume(); });
+for (const t of ['pointerdown','pointerup','touchend','click','keydown']) addEventListener(t,wake,true);
+document.addEventListener('visibilitychange',()=>{ if (A) (document.hidden?A.suspend():A.resume())?.catch?.(()=>{}); });
 const tone=(f,t,v,type='triangle',f2,at=0,out=fxG)=>{ const o=A.createOscillator(), g=A.createGain(), s=A.currentTime+at; o.type=type; o.frequency.setValueAtTime(f,s); if (f2) o.frequency.exponentialRampToValueAtTime(f2,s+t); g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(v,s+.008); g.gain.exponentialRampToValueAtTime(.0001,s+t); o.connect(g).connect(out); o.start(s); o.stop(s+t+.02); };
 const hiss=(t,v,f,q=1,type='bandpass',at=0)=>{ const b=A.createBufferSource(), F=A.createBiquadFilter(), g=A.createGain(), s=A.currentTime+at; b.buffer=noise; F.type=type; F.frequency.value=f; F.Q.value=q; g.gain.setValueAtTime(v,s); g.gain.exponentialRampToValueAtTime(.0001,s+t); b.connect(F).connect(g).connect(fxG); b.start(s,Math.random()*.6,t+.02); };
 const S={ select:()=>tone(520,.07,.16), order:()=>{ tone(330,.08,.18); tone(440,.09,.16,'triangle',0,.06); }, click:()=>tone(700,.04,.1), error:()=>tone(170,.16,.16,'square',120),
