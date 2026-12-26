@@ -19,7 +19,7 @@ canvas{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #map{position:fixed;inset:0;width:100%;height:100%}
 .act{position:relative}.act .dt{position:absolute;right:3px;top:3px;width:19px;height:19px}.act .dt svg{width:19px;height:19px;display:block}#traits{display:flex;flex-wrap:wrap;gap:3px 5px;margin-top:3px;font-size:13px;line-height:1.2}#traits[hidden]{display:none}#traits span{display:flex;align-items:center;gap:3px;padding:1px 7px 1px 5px;border-radius:8px;background:#0001}#traits .g{background:#78c85055}#traits .w{background:#e0453f33}#traits .x{background:#ffcf3d77}#traits svg{width:14px;height:14px}#dmg{border-collapse:collapse;width:100%;margin:6px 0;font-size:14px;text-align:center}#dmg th,#dmg td{border:1px solid #0003;padding:3px 2px}#dmg .g{background:#78c85066;font-weight:700}#dmg .w{background:#e0453f33}</style>
-<style>.act em{display:none;font-style:normal;font-size:12px;font-weight:700;color:#8a4a2a}.act.lock em{display:block}.act.lock .cost{display:none}#unlock{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:min(440px,calc(100% - 20px));max-height:52vh;overflow:auto;background:#fbf6ea;color:#2b2420;border:2.5px solid #2b2420;border-radius:16px;padding:10px 14px 12px;box-shadow:3px 4px 0 #2b242066;z-index:4;pointer-events:auto!important;cursor:pointer}#unlock[hidden]{display:none}#unlock h3{margin:0 0 4px;font-size:19px;text-align:center}#unlock small{display:block;font-weight:700;opacity:.75;margin:6px 0 2px}#unlock div{display:flex;flex-wrap:wrap;gap:6px}#unlock span{width:74px;text-align:center;font-size:12.5px;font-weight:600;line-height:1.1}#unlock canvas{width:46px;height:46px;display:block;margin:0 auto}#wave{position:absolute;left:50%;top:72px;transform:translateX(-50%);background:var(--oak,#fbf6ea);border:2px solid var(--ink,#2b2420);border-radius:12px;padding:5px 14px;text-align:center;font-weight:800;line-height:1.15;pointer-events:none!important;white-space:nowrap;box-shadow:2px 3px 0 #2b242055}#wave small{display:block;font-weight:600;font-size:13px;opacity:.8}#wave.hot{background:#ffe0d6}#wave[hidden]{display:none}@media(max-width:820px){#wave{top:118px;left:8px;transform:none;padding:3px 10px;font-size:15px}#wave:not([hidden])~#tip{top:170px}}</style></head>
+<style>.act em{display:none;font-style:normal;font-size:12px;font-weight:700;color:#8a4a2a}.act.lock em{display:block}.act.lock .cost{display:none}#unlock{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:min(440px,calc(100% - 20px));max-height:52vh;overflow:auto;background:#fbf6ea;color:#2b2420;border:2.5px solid #2b2420;border-radius:16px;padding:10px 14px 12px;box-shadow:3px 4px 0 #2b242066;z-index:4;pointer-events:auto!important;cursor:pointer}#unlock[hidden]{display:none}#unlock h3{margin:0 0 4px;font-size:19px;text-align:center}#unlock small{display:block;font-weight:700;opacity:.75;margin:6px 0 2px}#unlock div{display:flex;flex-wrap:wrap;gap:6px}#unlock span{width:74px;text-align:center;font-size:12.5px;font-weight:600;line-height:1.1}#unlock canvas{width:46px;height:46px;display:block;margin:0 auto}#wave{position:absolute;left:50%;top:72px;transform:translateX(-50%);background:var(--oak,#fbf6ea);border:2px solid var(--ink,#2b2420);border-radius:12px;padding:5px 14px;text-align:center;font-weight:800;line-height:1.15;pointer-events:none!important;white-space:nowrap;box-shadow:2px 3px 0 #2b242055}#wave small{display:block;font-weight:600;font-size:13px;opacity:.8}#wave.hot{background:#ffe0d6}#wave[hidden]{display:none}@media(max-width:820px){#wave{top:118px;left:8px;transform:none;padding:3px 10px;font-size:15px}#wave:not([hidden])~#tip{top:170px}}</style><style>#minib{display:flex;flex-direction:column;align-items:flex-start;flex:none;pointer-events:none}#minib>*{pointer-events:auto}#sky{margin:0 0 5px 8px;padding:3px 10px;border-radius:10px;border:2px solid #2b2420;background:#fbf6ea;color:#2b2420;font-weight:700;font-size:14px;line-height:1.2}#sky.night{background:#2f3a5c;color:#f3ecd8}#sky[hidden]{display:none}#groups{display:flex;flex-direction:column;gap:5px;align-items:center}#side #groups button{width:44px;height:36px;min-height:0;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:4px;position:static;padding:0}#side #groups button b{position:static;background:none;color:inherit;min-width:0;height:auto;padding:0;font-size:17px;line-height:1}#groups small{font-size:12px;opacity:.75}#side #groups .on,#side #groups .on b{background:#ffe08a;color:#2b2420}@media(max-height:760px){#groups{flex-direction:row;position:absolute;right:62px;top:0}}.slot .tm{width:auto;min-width:0;white-space:nowrap;flex:none;height:auto;padding:4px 10px;border-radius:9px;font-weight:800;font-size:14px;border:2px solid #2b2420;color:#2b2420}.tm.t0{background:#bcd3ff}.tm.t1{background:#ffc3bd}.tm.t2{background:#e0c8ff}.tm.t3{background:#ffd9ae}#plist{display:flex;flex-direction:column;gap:6px}#sheetline{height:0}</style></head>
 <body>
 <canvas id="map" aria-label="Battlefield"></canvas>
 
@@ -58,10 +58,11 @@ canvas{display:block}
   <div class="sheet" id="s-solo" hidden>
     <h2 id="solo-h">Solo match</h2><small id="best"></small>
     <div class="f"><span>Difficulty</span><div class="seg g2" id="diff"></div><small id="diff1d"></small></div>
-    <div class="f" id="f-rivals"><span>Rivals</span><div class="seg" id="rivals"></div></div><div class="f" id="f-waves" hidden><span>Length</span><div class="seg" id="waves"></div></div>
+    <div class="f"><span id="f-ph">Players and teams</span><div id="plist"></div><button class="link" id="addbot">Add a computer player</button><small id="plistd"></small></div><div class="f" id="f-pre" hidden><div class="seg g2" id="pre"></div></div><div class="f" id="f-waves" hidden><span>Length</span><div class="seg" id="waves"></div></div>
     <div class="f"><span>Map size</span><div class="seg g2" id="size1"></div><small id="size1d"></small></div>
     <div class="f"><span>Land</span><div class="seg g2" id="map1"></div><small id="map1d"></small></div>
     <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd1"></div><small id="kd1d"></small></div>
+    <div class="f"><span>Seasons, night and weather</span><div class="seg" id="skyon"></div></div><div class="f"><span>Wild animals</span><div class="seg" id="wildon"></div></div>
     <button class="big" id="play">Start match</button><button class="link" data-back>Back</button>
   </div>
   <div class="sheet" id="s-multi" hidden>
@@ -75,10 +76,11 @@ canvas{display:block}
     <h2>Match <b id="lcode"></b></h2><small id="lhint"></small><button class="big alt" id="copy">Copy invite</button>
     <div id="slots"></div><button class="link" id="addai">Add computer player</button>
     <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd2"></div><small id="kd2d"></small></div>
-    <div class="f"><span>Mode</span><div class="seg" id="mode2"></div><small id="mode2d"></small></div>
+    <div class="f"><span>Mode</span><div class="seg g2" id="mode2"></div><small id="mode2d"></small></div>
     <div class="f"><span>Map size</span><div class="seg g2" id="size2"></div><small id="size2d"></small></div>
     <div class="f"><span>Land</span><div class="seg g2" id="map2"></div><small id="map2d"></small></div>
     <div class="f"><span>Computer difficulty</span><div class="seg g2" id="diff2"></div><small id="diff2d"></small></div>
+    <div class="f"><span>Seasons, night and weather</span><div class="seg" id="skyon2"></div></div><div class="f"><span>Wild animals</span><div class="seg" id="wildon2"></div></div>
     <button class="big" id="go">Start match</button><button class="link" id="leave">Leave</button>
   </div>
 </section>
@@ -125,8 +127,8 @@ canvas{display:block}
 <div id="hud" hidden>
   <div id="top"><span class="r" id="r0"></span><span class="r" id="r1"></span><span class="r" id="r2"></span><span class="r" id="r3"></span><span class="r" id="rp"></span><span id="age"></span><button class="ib" id="spd" aria-label="Game speed">1×</button><button class="ib" id="menu" aria-label="Pause menu"><svg viewBox="0 0 16 16"><path d="M3 2h3v12H3zM10 2h3v12h-3z" fill="#fbf6ea"/></svg></button></div>
   <div id="wave" hidden><span></span><small></small></div><div id="unlock" hidden></div><div id="tip" hidden></div><div id="toast" role="status"></div><div id="box" hidden></div>
-  <div id="side"><button id="idle" aria-label="Next idle villager"></button><button id="army" aria-label="Select whole army"></button><button id="sel" aria-label="Drag to select a group">Box select</button></div>
-  <div id="bot"><canvas id="mini" width="192" height="192" aria-label="Mini map"></canvas>
+  <div id="side"><button id="idle" aria-label="Next idle villager"></button><button id="army" aria-label="Select whole army"></button><button id="sel" aria-label="Drag to select a group">Box select</button><div id="groups"></div></div>
+  <div id="bot"><div id="minib"><button id="sky" hidden></button><canvas id="mini" width="192" height="192" aria-label="Mini map"></canvas></div>
     <div id="panel" hidden><div id="place" hidden><button class="no" id="pno">Cancel</button><button class="no" id="pturn" hidden>Turn</button><button class="no" id="pwide" hidden>Width 2</button><button id="pyes">Build here</button></div>
       <div id="info"><canvas id="por" width="88" height="88"></canvas><div style="flex:1"><div id="nm"></div><div class="bar"><i id="hp"></i></div><div id="ds"></div><div id="traits" hidden></div></div><button id="x" aria-label="Deselect">✕</button></div>
       <div id="queue" hidden></div><div id="acts"></div></div></div>
@@ -158,15 +160,19 @@ canvas{display:block}
 <li><b>Veterans:</b> troops earn ranks at 2, 5 and 9 kills. Each rank adds damage and toughness, so bring them home alive.</li>
 <li><b>Morale:</b> outnumbered troops who see friends fall may run for home. Hitting enemies from behind hurts more and shakes them.</li>
 <li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies.</li>
+<li><b>Hunting:</b> send villagers after deer for quick food. Boars hold more but fight back, and wolves hunt you.</li>
+<li><b>Bridges:</b> with villagers selected, drag a bridge from one bank to the other. Anyone can cross it, so guard it or knock it down.</li>
+<li><b>Seasons:</b> farms give most in autumn and least in winter. Night and fog shorten sight, rain puts out fires. Tap the season above the small map for details.</li>
+<li><b>Control groups:</b> press Shift and a number to save the selected units, and the number to pick them again. Twice jumps to them. On touch, use the + button; hold a group to change or clear it.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="../sim.js?v=1798317740"></script>
-<script src="art.js?v=1798317740"></script>
-<script src="../sound.js?v=1798317740"></script>
-<script src="../net.js?v=1798317740"></script>
-<script src="game.js?v=1798317740"></script>
+<script src="../sim.js?v=1798324869"></script>
+<script src="art.js?v=1798324869"></script>
+<script src="../sound.js?v=1798324869"></script>
+<script src="../net.js?v=1798324869"></script>
+<script src="game.js?v=1798324869"></script>
 </body>
 </html>

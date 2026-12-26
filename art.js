@@ -1,7 +1,7 @@
 /* Small drawn symbols for buttons (upgrades, orders, goods). The 3D models are in models.js. */
 const Art = (() => {
 const INK='#2b2420';
-const TEAM=[{m:'#3f74e0',l:'#3f74e0'},{m:'#d83f3a',l:'#d83f3a'},{m:'#9a55e0',l:'#9a55e0'},{m:'#f0862a',l:'#f0862a'},{m:'#4a4450',l:'#4a4450'}];
+const TEAM=[{m:'#3f74e0',l:'#3f74e0'},{m:'#d83f3a',l:'#d83f3a'},{m:'#9a55e0',l:'#9a55e0'},{m:'#f0862a',l:'#f0862a'},{m:'#4a4450',l:'#4a4450'},{m:'#8a6b4a',l:'#8a6b4a'}];
 const mk=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
 const P=(g,pts,f,s=INK,w=.045)=>{ g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.closePath(); if (f) { g.fillStyle=f; g.fill(); } if (s) { g.strokeStyle=s; g.lineWidth=w; g.lineJoin='round'; g.stroke(); } };
 const R=(g,x,y,w,h,f,s,lw)=>P(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],f,s,lw);
@@ -15,6 +15,7 @@ const FI={f_line:g=>dots(g,[...[-.3,-.1,.1,.3].map(x=>[x,-.12]),[-.42,.1,2],[.42
  man:g=>{ R(g,-.42,-.12,.84,.3,'#c4bcae'); for (const x of [-.42,-.16,.1]) R(g,x+.03,-.26,.18,.14,'#d6cfc3'); C(g,0,-.42,.1,.1,'#f1c39b'); R(g,-.09,-.33,.18,.14,'#3f74e0'); g.beginPath(); g.arc(.12,-.34,.17,-1.4,1.4); g.strokeStyle=INK; g.lineWidth=.05; g.stroke(); },
  down:g=>{ for (const x of [-.2,.2]) L(g,[[x,.18],[x,-.62]],'#a9774a',.08); for (let i=0;i<4;i++) L(g,[[-.2,.05-i*.18],[.2,.05-i*.18]],'#7a4b2c',.07); P(g,[[.3,-.3],[.44,-.3],[.44,-.06],[.54,-.06],[.37,.16],[.2,-.06],[.3,-.06]],'#ffcf3d'); },
  ladders:g=>{ for (const x of [-.18,.18]) L(g,[[x-.1,.2],[x+.12,-.66]],'#a9774a',.08); for (let i=0;i<5;i++) L(g,[[-.26+i*.045,.1-i*.17],[.1+i*.045,.1-i*.17]],'#7a4b2c',.07); },
+ heal:g=>{ C(g,0,-.22,.34,.34,'#fbf4e4'); R(g,-.08,-.44,.16,.44,'#e0453f'); R(g,-.22,-.3,.44,.16,'#e0453f'); },
  cry:g=>{ P(g,[[-.4,-.3],[-.05,-.42],[-.05,.02],[-.4,-.1]],'#d08a3c'); P(g,[[-.05,-.42],[.2,-.62],[.2,.2],[-.05,.02]],'#f2bd3a'); for (const r of [.14,.28]) { g.beginPath(); g.arc(.2,-.2,r,-.9,.9); g.strokeStyle='#e0453f'; g.lineWidth=.06; g.stroke(); } },
  shield:g=>P(g,[[0,-.66],[.38,-.54],[.36,-.12],[0,.2],[-.36,-.12],[-.38,-.54]],'#6fb4ff'),
  charge2:g=>{ for (const x of [-.32,-.06,.2]) P(g,[[x,-.52],[x+.22,-.2],[x,.12],[x+.02,-.2]],'#8fe07a'); },
