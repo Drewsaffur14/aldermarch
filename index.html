@@ -143,15 +143,26 @@ canvas{display:block}
 #por,.qi{border:2px solid var(--ink)}#x{border:2px solid var(--ink);background:#fff}.slot{background:#fff;border:2px solid var(--ink)}.slot i{border:2px solid var(--ink)}#wait{border:2.5px solid var(--ink)}
 #idle canvas,#army canvas{width:44px;height:44px}#hp{background:#6fae3f}.bar{border:1.5px solid var(--ink);height:9px}
 @media(max-width:560px){#panel{border-right:0;border-left:0;border-radius:18px 18px 0 0/14px 16px 0 0}}@media(max-height:460px){.act canvas{width:34px;height:34px}}
+/* resource bar */
+#toast{background:var(--oak);color:var(--ink);white-space:normal;width:max-content;max-width:min(420px,calc(100% - 150px));text-align:center}#toast.bad{background:var(--red);color:#fff}
+#top{display:flex;flex-wrap:nowrap;gap:6px 14px;padding:6px 10px;align-items:center}#res4{display:flex;gap:6px;flex:0 1 640px}#row2{display:flex;gap:8px;align-items:center;margin-left:auto}
+#top .r{flex:1 1 0;display:flex;align-items:center;gap:7px;padding:4px 9px 4px 7px;background:#fff;border:2px solid var(--ink);border-radius:var(--w1);text-align:left;min-height:46px;position:relative;font-size:16px}#top .r svg{width:26px;height:26px}#top .r span{display:block;line-height:1.05}#top .r b{display:block;font-family:var(--hand);font-size:19px;font-weight:700}#top .r small{display:block;font-size:13px;font-weight:700;color:var(--dim);white-space:nowrap}
+#top .r small svg{width:12px!important;height:12px!important;fill:currentColor;vertical-align:-1px;margin-right:3px}#top .r small i{font-style:normal}#top button.r[data-rate]:not([data-rate=""])::after{content:attr(data-rate) "/min";position:absolute;right:8px;top:7px;font-size:13px;font-weight:800;color:#4d8a26}#top .r.none small{color:#c4382f}#top button.r:active{background:#f6ead0}
+#top .r.need{animation:need .32s 4}@keyframes need{50%{background:#f7c7c0;transform:translateY(2px)}}#top #rp{flex:none}#top #rp.full{background:#fbe0db}#top #rp.full b,#top #rp.full small{color:#c4382f}
+#age{margin:0!important;flex:none!important;font-size:17px;padding:4px 12px;border:2px solid var(--ink);border-radius:var(--w1);min-height:46px;display:flex;align-items:center;background:linear-gradient(90deg,#ffd97a var(--p,0%),#fff var(--p,0%));color:var(--ink)}#top .ib{width:46px;height:46px}
+#side,#tip{top:72px}#tabs{width:auto;margin:8px 10px 0 0}#tabs button{min-height:36px;font-size:15px}.cost span.short{color:#c4382f;font-weight:800}
+@media(max-width:820px){#top{flex-direction:column;align-items:stretch;gap:5px;padding:6px 7px}#res4{flex:none;gap:5px}#row2{margin:0;gap:6px}#top .r{padding:3px 5px;gap:5px;min-height:44px}#top .r svg{width:21px;height:21px}#top .r b{font-size:17px}#top .r small{font-size:12px}#top button.r[data-rate]:not([data-rate=""])::after{display:none}#top #rp{flex:1 1 auto}#age{flex:1 1 auto!important;justify-content:center;font-size:16px;min-height:44px;padding:2px 8px}#top .ib{height:44px}#side,#tip{top:116px}#toast{top:176px}}
+@media(max-width:560px){.act{min-height:90px}}
+@media(max-height:460px){#top{flex-direction:row}#top .r small{display:none}#top .r,#age,#top .ib{min-height:36px;height:36px}#side,#tip{top:52px}#side{flex-direction:row}}
 </style>
 <div id="hud" hidden>
-  <div id="top"><span class="r" id="r0"></span><span class="r" id="r1"></span><span class="r" id="r2"></span><span class="r" id="r3"></span><span class="r" id="rp"></span><span id="age"></span><button class="ib" id="spd" aria-label="Game speed">1×</button><button class="ib" id="menu" aria-label="Pause menu"><svg viewBox="0 0 16 16"><path d="M3 2h3v12H3zM10 2h3v12h-3z" fill="#2b2420"/></svg></button></div>
+  <div id="top"><div id="res4"><button class="r" id="r0"></button><button class="r" id="r1"></button><button class="r" id="r2"></button><button class="r" id="r3"></button></div><div id="row2"><span class="r" id="rp"></span><span id="age"></span><button class="ib" id="spd" aria-label="Game speed">1×</button><button class="ib" id="menu" aria-label="Pause menu"><svg viewBox="0 0 16 16"><path d="M3 2h3v12H3zM10 2h3v12h-3z" fill="#2b2420"/></svg></button></div></div>
   <div id="tip" hidden></div><div id="toast" role="status"></div><div id="box" hidden></div>
   <div id="side"><button id="idle" aria-label="Next idle villager"></button><button id="army" aria-label="Select whole army"></button><button id="sel" aria-label="Drag to select a group">Box select</button><button id="rot" aria-label="Turn the view"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#2b2420" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button></div>
   <div id="bot"><canvas id="mini" width="192" height="192" aria-label="Mini map"></canvas>
     <div id="panel" hidden><div id="place" hidden><button class="no" id="pno">Cancel</button><button id="pyes">Build here</button></div>
       <div id="info"><canvas id="por" width="88" height="88"></canvas><div style="flex:1"><div id="nm"></div><div class="bar"><i id="hp"></i></div><div id="ds"></div></div><button id="x" aria-label="Deselect">✕</button></div>
-      <div id="queue" hidden></div><div id="acts"></div></div></div>
+      <div id="queue" hidden></div><div id="tabs" class="seg" hidden></div><div id="acts"></div></div></div>
 </div>
 
 <style>
@@ -168,20 +179,22 @@ canvas{display:block}
 <li><b>Mouse:</b> drag a box to select, right-click to order, scroll to zoom, WASD or arrow keys to look around, Q and E to turn the view. Shift-click places several buildings.</li>
 <li><b>Keys:</b> period for the next idle villager, H for the town center, space to pause, Esc to deselect.</li>
 <li><b>Economy:</b> villagers carry goods to a town center or storehouse, so build storehouses close to woods and mines. Farms never run out.</li>
-<li><b>Fighting:</b> spears beat cavalry, cavalry beats archers, archers beat infantry. Bring rams or trebuchets for buildings.</li>
+<li><b>Resources:</b> the bar at the top shows your stock and how many villagers are on each (red means nobody). Tap one to select those villagers.</li>
+<li><b>Fighting:</b> spears and pikes beat cavalry, cavalry beats archers, archers beat infantry, and skirmishers beat archers. Monks heal. Bring rams, catapults or trebuchets for buildings.</li>
+<li><b>Training:</b> barracks for infantry, archery range for bows, stable for cavalry, machinery shop for war machines, chapel for monks, and the castle for your kingdom’s special troops. The blacksmith and guildhall hold upgrades.</li>
 <li><b>Market:</b> sell spare goods for gold when your mines run dry, or buy what you lack.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="three.min.js?v=1798302269"></script>
-<script src="sim.js?v=1798302269"></script>
-<script src="art.js?v=1798302269"></script>
-<script src="models.js?v=1798302269"></script>
-<script src="view3d.js?v=1798302269"></script>
-<script src="sound.js?v=1798302269"></script>
-<script src="net.js?v=1798302269"></script>
-<script src="game.js?v=1798302269"></script>
+<script src="three.min.js?v=1798303840"></script>
+<script src="sim.js?v=1798303840"></script>
+<script src="art.js?v=1798303840"></script>
+<script src="models.js?v=1798303840"></script>
+<script src="view3d.js?v=1798303840"></script>
+<script src="sound.js?v=1798303840"></script>
+<script src="net.js?v=1798303840"></script>
+<script src="game.js?v=1798303840"></script>
 </body>
 </html>
