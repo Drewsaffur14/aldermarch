@@ -8,6 +8,7 @@ A free medieval real-time strategy game that runs entirely in the browser. Play 
 - `art.js` - small button symbols.
 - `sound.js` - all sound and music, synthesised.
 - `net.js` - multiplayer (lockstep over direct browser links, with a public MQTT relay as fallback).
+- `classic/` - the simpler 2D view, for devices without 3D graphics. Plays the same matches.
 - `game.js`, `index.html` - drawing, controls and menus.
 - `three.min.js` - [three.js](https://threejs.org) r160, MIT License.
 - `peerjs.min.js` - [PeerJS](https://peerjs.com) 1.5.4, MIT License.

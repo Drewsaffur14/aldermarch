@@ -38,7 +38,7 @@ function relay(url,code,host,on){ return new Promise((ok,no)=>{ const E=new Text
 /* ---- direct browser-to-browser link ---- */
 async function p2p(code,host,on){
   if (window.AM_NOP2P) throw Error('off');
-  if (!window.Peer) await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='peerjs.min.js'; s.onload=ok; s.onerror=()=>no(Error('Could not load multiplayer. Check your connection.')); document.head.append(s); });
+  if (!window.Peer) await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=(document.querySelector('script[src*="net.js"]').src.replace(/net\.js.*$/,''))+'peerjs.min.js'; s.onload=ok; s.onerror=()=>no(Error('Could not load multiplayer. Check your connection.')); document.head.append(s); });
   return new Promise((ok,no)=>{ const cs=new Map(), id=PRE+code, P=host?new Peer(id,window.AM_PEER||{}):new Peer(window.AM_PEER||{}); let up=false; const api={send:(d,to)=>{ for (const [k,c] of cs) if ((!to||to===k)&&c.open) c.send(d); },close:()=>P.destroy()};
     const wire=c=>{ cs.set(c.peer,c); c.on('data',d=>on.msg(d,c.peer)); c.on('close',()=>{ if (cs.get(c.peer)===c) { cs.delete(c.peer); on.gone(c.peer); } }); c.on('error',()=>{}); };
     P.on('open',()=>{ if (host) { up=true; ok(api); } else { const c=P.connect(id,{reliable:true,serialization:'json'}); wire(c); c.on('open',()=>{ up=true; ok(api); }); } }); P.on('connection',c=>{ if (host) wire(c); else c.close(); });
