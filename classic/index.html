@@ -19,7 +19,7 @@ canvas{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #map{position:fixed;inset:0;width:100%;height:100%}
 .act{position:relative}.act .dt{position:absolute;right:3px;top:3px;width:19px;height:19px}.act .dt svg{width:19px;height:19px;display:block}#traits{display:flex;flex-wrap:wrap;gap:3px 5px;margin-top:3px;font-size:13px;line-height:1.2}#traits[hidden]{display:none}#traits span{display:flex;align-items:center;gap:3px;padding:1px 7px 1px 5px;border-radius:8px;background:#0001}#traits .g{background:#78c85055}#traits .w{background:#e0453f33}#traits .x{background:#ffcf3d77}#traits svg{width:14px;height:14px}#dmg{border-collapse:collapse;width:100%;margin:6px 0;font-size:14px;text-align:center}#dmg th,#dmg td{border:1px solid #0003;padding:3px 2px}#dmg .g{background:#78c85066;font-weight:700}#dmg .w{background:#e0453f33}</style>
-</head>
+<style>.act em{display:none;font-style:normal;font-size:12px;font-weight:700;color:#8a4a2a}.act.lock em{display:block}.act.lock .cost{display:none}#unlock{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:min(440px,calc(100% - 20px));max-height:52vh;overflow:auto;background:#fbf6ea;color:#2b2420;border:2.5px solid #2b2420;border-radius:16px;padding:10px 14px 12px;box-shadow:3px 4px 0 #2b242066;z-index:4;pointer-events:auto!important;cursor:pointer}#unlock[hidden]{display:none}#unlock h3{margin:0 0 4px;font-size:19px;text-align:center}#unlock small{display:block;font-weight:700;opacity:.75;margin:6px 0 2px}#unlock div{display:flex;flex-wrap:wrap;gap:6px}#unlock span{width:74px;text-align:center;font-size:12.5px;font-weight:600;line-height:1.1}#unlock canvas{width:46px;height:46px;display:block;margin:0 auto}#wave{position:absolute;left:50%;top:72px;transform:translateX(-50%);background:var(--oak,#fbf6ea);border:2px solid var(--ink,#2b2420);border-radius:12px;padding:5px 14px;text-align:center;font-weight:800;line-height:1.15;pointer-events:none!important;white-space:nowrap;box-shadow:2px 3px 0 #2b242055}#wave small{display:block;font-weight:600;font-size:13px;opacity:.8}#wave.hot{background:#ffe0d6}#wave[hidden]{display:none}@media(max-width:820px){#wave{top:118px;left:8px;transform:none;padding:3px 10px;font-size:15px}#wave:not([hidden])~#tip{top:170px}}</style></head>
 <body>
 <canvas id="map" aria-label="Battlefield"></canvas>
 
@@ -51,13 +51,14 @@ canvas{display:block}
   <div class="stack" id="s-main">
     <button class="big" id="cont" hidden>Continue match</button>
     <button class="big" id="solo">Play solo</button>
+    <button class="big alt" id="surv">Survival</button>
     <button class="big alt" id="multi">Play with friends</button>
     <button class="link" id="howb">How to play</button>
   </div>
   <div class="sheet" id="s-solo" hidden>
-    <h2>Solo match</h2>
+    <h2 id="solo-h">Solo match</h2><small id="best"></small>
     <div class="f"><span>Difficulty</span><div class="seg g2" id="diff"></div><small id="diff1d"></small></div>
-    <div class="f"><span>Rivals</span><div class="seg" id="rivals"></div></div>
+    <div class="f" id="f-rivals"><span>Rivals</span><div class="seg" id="rivals"></div></div><div class="f" id="f-waves" hidden><span>Length</span><div class="seg" id="waves"></div></div>
     <div class="f"><span>Map size</span><div class="seg g2" id="size1"></div><small id="size1d"></small></div>
     <div class="f"><span>Land</span><div class="seg g2" id="map1"></div><small id="map1d"></small></div>
     <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd1"></div><small id="kd1d"></small></div>
@@ -74,7 +75,7 @@ canvas{display:block}
     <h2>Match <b id="lcode"></b></h2><small id="lhint"></small><button class="big alt" id="copy">Copy invite</button>
     <div id="slots"></div><button class="link" id="addai">Add computer player</button>
     <div class="f"><span>Your kingdom</span><div class="seg g2" id="kd2"></div><small id="kd2d"></small></div>
-    <div class="f"><span>Mode</span><div class="seg" id="mode2"></div></div>
+    <div class="f"><span>Mode</span><div class="seg" id="mode2"></div><small id="mode2d"></small></div>
     <div class="f"><span>Map size</span><div class="seg g2" id="size2"></div><small id="size2d"></small></div>
     <div class="f"><span>Land</span><div class="seg g2" id="map2"></div><small id="map2d"></small></div>
     <div class="f"><span>Computer difficulty</span><div class="seg g2" id="diff2"></div><small id="diff2d"></small></div>
@@ -123,7 +124,7 @@ canvas{display:block}
 </style>
 <div id="hud" hidden>
   <div id="top"><span class="r" id="r0"></span><span class="r" id="r1"></span><span class="r" id="r2"></span><span class="r" id="r3"></span><span class="r" id="rp"></span><span id="age"></span><button class="ib" id="spd" aria-label="Game speed">1×</button><button class="ib" id="menu" aria-label="Pause menu"><svg viewBox="0 0 16 16"><path d="M3 2h3v12H3zM10 2h3v12h-3z" fill="#fbf6ea"/></svg></button></div>
-  <div id="tip" hidden></div><div id="toast" role="status"></div><div id="box" hidden></div>
+  <div id="wave" hidden><span></span><small></small></div><div id="unlock" hidden></div><div id="tip" hidden></div><div id="toast" role="status"></div><div id="box" hidden></div>
   <div id="side"><button id="idle" aria-label="Next idle villager"></button><button id="army" aria-label="Select whole army"></button><button id="sel" aria-label="Drag to select a group">Box select</button></div>
   <div id="bot"><canvas id="mini" width="192" height="192" aria-label="Mini map"></canvas>
     <div id="panel" hidden><div id="place" hidden><button class="no" id="pno">Cancel</button><button class="no" id="pturn" hidden>Turn</button><button class="no" id="pwide" hidden>Width 2</button><button id="pyes">Build here</button></div>
@@ -151,15 +152,21 @@ canvas{display:block}
 <li><b>Formations:</b> select three or more troops and pick one, or press F. Hold and drag to choose which way they face.</li>
 <li><b>Damage types:</b> every weapon slashes, pierces, crushes or burns, and every target is light, mail, plate, wood or stone. Select any unit, even an enemy, to see its type.<table id="dmg"><tr><th></th><th>Light</th><th>Mail</th><th>Plate</th><th>Wood</th><th>Stone</th></tr><tr><th>Slash</th><td class="g">125%</td><td class="">100%</td><td class="w">75%</td><td class="">100%</td><td class="w">80%</td></tr><tr><th>Pierce</th><td class="g">110%</td><td class="">105%</td><td class="w">85%</td><td class="w">85%</td><td class="w">65%</td></tr><tr><th>Crush</th><td class="">90%</td><td class="g">110%</td><td class="g">135%</td><td class="g">110%</td><td class="g">110%</td></tr><tr><th>Fire</th><td class="g">125%</td><td class="">100%</td><td class="w">85%</td><td class="g">160%</td><td class="w">50%</td></tr></table>Swords slash. Spears, lances and arrows pierce. Maces and war machines crush. Blacksmith upgrades add bleeding, armour piercing, staggering and fire.</li>
 <li><b>Archers on walls:</b> select archers and tap your stone wall or gate, or use Man walls. Up there they shoot two tiles further and take half the arrow damage. Foot soldiers cannot reach them without Scaling ladders (barracks) or a Siege tower (machinery shop). Rams and catapults bring the wall down, and the archers with it.</li>
+<li><b>Ages:</b> each new age unlocks stronger walls, defences and troops. Tap the age at the top of the screen to see what comes next. Select a wall to upgrade it.</li>
+<li><b>Defences:</b> stakes and lookout posts cost only wood and suit a palisade. Watchtowers come in the Feudal age, ballista towers in the Castle age, and the long-range trebuchet platform in the Kingdom age.</li>
+<li><b>Heroes:</b> each kingdom has one, trained at the town center from the Feudal age. Troops near a hero hit harder and hold their nerve. Select the hero and press the power button (or G) once a minute.</li>
+<li><b>Veterans:</b> troops earn ranks at 2, 5 and 9 kills. Each rank adds damage and toughness, so bring them home alive.</li>
+<li><b>Morale:</b> outnumbered troops who see friends fall may run for home. Hitting enemies from behind hurts more and shakes them.</li>
+<li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="../sim.js?v=1798313815"></script>
-<script src="art.js?v=1798313815"></script>
-<script src="../sound.js?v=1798313815"></script>
-<script src="../net.js?v=1798313815"></script>
-<script src="game.js?v=1798313815"></script>
+<script src="../sim.js?v=1798317740"></script>
+<script src="art.js?v=1798317740"></script>
+<script src="../sound.js?v=1798317740"></script>
+<script src="../net.js?v=1798317740"></script>
+<script src="game.js?v=1798317740"></script>
 </body>
 </html>

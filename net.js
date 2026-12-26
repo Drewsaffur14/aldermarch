@@ -4,7 +4,7 @@
    (MQTT over a secure websocket) on networks that block direct links; inside Claude, the page's live room.
    Lost messages are asked for again, and a device that drifts or reconnects is sent a fresh copy of the match. */
 const Net = (() => {
-const TURN=4, PRE='aldermarch-v9-', rnd=n=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(v=>a[v%a.length]).join(''); };
+const TURN=4, PRE='aldermarch-v10-', rnd=n=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(v=>a[v%a.length]).join(''); };
 let TOK; try { TOK=sessionStorage.getItem('aldermarch-tok')||rnd(16); sessionStorage.setItem('aldermarch-tok',TOK); } catch(e) { TOK=rnd(16); }
 
 /* ---- links: open(code,host) -> {send(msg,to), close()}; to undefined = everyone ---- */
@@ -25,7 +25,7 @@ async function guestLink(code,on){ try { return await p2p(code,false,on); } catc
 
 /* ---- a very small MQTT 3.1.1 client: connect, subscribe, publish, keep alive ---- */
 const RELAYS=()=>window.AM_RELAYS||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-function relay(url,code,host,on){ return new Promise((ok,no)=>{ const E=new TextEncoder(), D=new TextDecoder(), base='aldermarch/v9/'+code+'/', id=rnd(10); let ws, up=false, dead=false, buf=new Uint8Array(0), beat=0;
+function relay(url,code,host,on){ return new Promise((ok,no)=>{ const E=new TextEncoder(), D=new TextDecoder(), base='aldermarch/v10/'+code+'/', id=rnd(10); let ws, up=false, dead=false, buf=new Uint8Array(0), beat=0;
   const st=t=>{ const b=E.encode(t); return [b.length>>8,b.length&255,...b]; }, pk=(h,body)=>{ let n=body.length; const l=[]; do { let b=n%128; n=n>>7; l.push(n?b|128:b); } while (n); const o=new Uint8Array(1+l.length+body.length); o[0]=h; o.set(l,1); o.set(body,1+l.length); if (ws.readyState===1) ws.send(o); };
   const pub=(t,m)=>{ const T=st(base+t), P=E.encode(JSON.stringify(m)), o=new Uint8Array(T.length+P.length); o.set(T); o.set(P,T.length); pk(0x30,o); }, mine=host?['h']:['g/'+id,'all'];
   const api={send:(d,to)=>host?pub(to?'g/'+to:'all',{f:'host',d}):pub('h',{f:id,d}),close:()=>{ dead=true; clearInterval(beat); setTimeout(()=>{ try { ws.close(); } catch(e){} },300); }};
@@ -61,7 +61,7 @@ function lobby(){ const m={k:'lobby',opt:S.opt,slots:S.slots.map(s=>({nm:s.nm,kd
 function setOpt(o){ Object.assign(S.opt,o); lobby(); }
 const setKd=kd=>{ if (H) { S.slots[0].kd=kd; lobby(); } else send({k:'kd',kd},S.host||undefined); };
 const addAI=()=>{ if (S.slots.length<4) { S.slots.push({nm:['Rival','Baron','Warlord'][S.slots.filter(s=>s.ai).length],kd:Object.keys(Sim.KD)[Math.random()*4|0],ai:1}); lobby(); } }, kick=i=>{ const s=S.slots[i]; if (!s||s.me) return; if (s.peer) send({k:'no',why:'The host removed you from the match.'},s.peer); S.slots.splice(i,1); lobby(); };
-function begin(){ if (S.slots.length<2) return; const coop=S.opt.mode==='coop'; const sl=S.slots; if (coop&&(!sl.some(s=>s.ai))) return 'Add a computer player to fight against.'; const cfg={map:S.opt.map,size:S.opt.size,players:sl.map((s,i)=>({nm:s.nm,kd:s.kd,ai:s.ai?S.opt.diff:null,team:coop?(s.ai?1:0):i}))};
+function begin(){ if (S.slots.length<2) return; const coop=S.opt.mode==='coop'; const sl=S.slots; if (coop&&(!sl.some(s=>s.ai))) return 'Add a computer player to fight against.'; const cfg={map:S.opt.map,size:S.opt.size,players:sl.map((s,i)=>({nm:s.nm,kd:s.kd,ai:s.ai?S.opt.diff:null,team:coop?(s.ai?1:0):i}))}; if (S.opt.mode==='surv') cfg.surv={waves:20,diff:S.opt.diff};
   S.cfg={seed:Math.random()*1e9|0,cfg}; S.mid=rnd(6); S.world=Sim.World.create(S.cfg.seed,cfg); S.on=true; S.t0=performance.now()+600; S.slot=0; sl.forEach(s=>{ s.seen=performance.now(); s.got=0; }); goAll(); ui.start(S.world,0); }
 const goAll=()=>S.slots.forEach((s,i)=>{ if (s.peer&&!s.rdy) send({k:'go',mid:S.mid,you:i,...S.cfg},s.peer); });
 function hostMsg(m,from){ if (!S||!m||typeof m!=='object') return; const i=S.slots.findIndex(s=>s.peer===from), s=S.slots[i]; if (s) s.seen=performance.now();
@@ -81,7 +81,7 @@ function sendSnap(i){ const s=S.slots[i]; s.want=0; if (!s.peer) return; const d
 /* ---- guest ---- */
 function guestMsg(m,from){ if (!S||!m||typeof m!=='object') return; if (S.host&&from!==S.host) return; if (!S.host) { if (!['lobby','no','go','part'].includes(m.k)) return; S.host=from; } S.seenHost=performance.now(); S.lost=0; S.warned=0;
   if (m.k==='no') { const w=str(m.why,80); stop(); ui.fail(w); return; } if (m.k==='bye') { S.lost=2; return; }
-  if (m.k==='lobby'&&!S.on&&Array.isArray(m.slots)&&m.opt) { S.in=1; ui.lobby({code:S.code,host:false,you:m.you,opt:{map:Object.hasOwn(Sim.MAPS,m.opt.map)?m.opt.map:'mixed',size:Object.hasOwn(Sim.SIZES,m.opt.size)?m.opt.size:'medium',mode:m.opt.mode==='coop'?'coop':'ffa',diff:Object.hasOwn(Sim.DIFF,m.opt.diff)?m.opt.diff:'medium'},slots:m.slots.slice(0,4).map(s=>({nm:str(s.nm,16),kd:Object.hasOwn(Sim.KD,s.kd)?s.kd:'harrow',ai:s.ai?1:0}))}); }
+  if (m.k==='lobby'&&!S.on&&Array.isArray(m.slots)&&m.opt) { S.in=1; ui.lobby({code:S.code,host:false,you:m.you,opt:{map:Object.hasOwn(Sim.MAPS,m.opt.map)?m.opt.map:'mixed',size:Object.hasOwn(Sim.SIZES,m.opt.size)?m.opt.size:'medium',mode:['coop','surv'].includes(m.opt.mode)?m.opt.mode:'ffa',diff:Object.hasOwn(Sim.DIFF,m.opt.diff)?m.opt.diff:'medium'},slots:m.slots.slice(0,4).map(s=>({nm:str(s.nm,16),kd:Object.hasOwn(Sim.KD,s.kd)?s.kd:'harrow',ai:s.ai?1:0}))}); }
   if (m.k==='go') { send({k:'rdy',mid:m.mid},S.host); if (S.on) return; try { S.world=Sim.World.create(m.seed,m.cfg); } catch(e) { return; } S.mid=m.mid; S.slot=m.you|0; S.on=true; S.need=0; ui.start(S.world,S.slot); }
   if (m.k==='t'&&S.on&&m.mid===S.mid&&Array.isArray(m.l)) { m.l.forEach((c,j)=>{ const n=m.n+j; if (n>=S.need&&!S.turns.has(n)&&Array.isArray(c)) S.turns.set(n,c); }); S.top=Math.max(S.top||0,m.top|0); S.out=S.out.filter(e=>e[0]>m.ack); }
   if (m.k==='part'&&typeof m.d==='string'&&m.of>0&&m.of<900) { if (S.partId!==m.id) { S.partId=m.id; S.parts=new Array(m.of).fill(null); } if (S.parts&&S.parts[m.i]===null) { S.parts[m.i]=m.d; S.partT=performance.now(); } if (S.parts&&S.parts.every(x=>x!==null)) { const d=S.parts.join(''); S.parts=null; try { const q=JSON.parse(d); S.world=Sim.World.load(q.s); S.mid=q.mid; S.slot=q.you; S.need=q.n; for (const n of [...S.turns.keys()]) if (n<q.n) S.turns.delete(n); const was=S.on; S.on=true; was?ui.swap(S.world,S.slot):ui.start(S.world,S.slot); } catch(e){} } } }
