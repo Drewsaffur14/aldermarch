@@ -218,7 +218,9 @@ canvas{display:block}
 <li><b>Archers on walls:</b> select archers and tap your stone wall or gate, or use Man walls. Up there they shoot two tiles further and take half the arrow damage. Foot soldiers cannot reach them without a ladder or a siege tower. Rams and catapults bring the wall down, and the archers with it.</li>
 <li><b>Ages:</b> each new age unlocks stronger walls, defences and troops. Tap the age at the top of the screen to see what comes next. Select a wall to upgrade it.</li>
 <li><b>Defences:</b> stakes and lookout posts cost only wood and suit a palisade. Watchtowers come in the Feudal age, ballista towers in the Castle age, and the long-range trebuchet platform in the Kingdom age.</li>
-<li><b>Heroes:</b> each kingdom has one, trained at the town center from the Feudal age. Troops near a hero hit harder and hold their nerve. Select the hero and press the power button (or G) once a minute.</li>
+<li><b>Shooting over walls:</b> arrows and bolts from the ground cannot cross stone walls, fortified walls or gates, yours or theirs. Only Longbowmen (and England’s Yeomen) can shoot over them. Put other archers on top of the wall. Wooden walls do not stop arrows. Catapults and trebuchets still throw over anything.</li>
+<li><b>The four ages:</b> your army grows with your age. Village has spearmen. Feudal adds archers, swordsmen and the blacksmith. Castle adds cavalry, your hero, the chapel, rams and ballistas. Kingdom adds catapults, trebuchets, siege towers and the finest troops. Each age costs far more than the last, and war machines are dear, so plan ahead.</li>
+<li><b>Heroes:</b> each kingdom has one, trained at the town center from the Castle age. Troops near a hero hit harder and hold their nerve. Select the hero and press the power button (or G) once a minute.</li>
 <li><b>Veterans:</b> troops earn ranks at 2, 5 and 9 kills. Each rank adds damage and toughness, so bring them home alive.</li>
 <li><b>Morale:</b> outnumbered troops who see friends fall may run for home. Hitting enemies from behind hurts more and shakes them.</li>
 <li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies to spend in the shop on goods, repairs, mercenaries and upgrades.</li>
@@ -228,6 +230,11 @@ canvas{display:block}
 <li><b>Weather and war:</b> rain slackens bowstrings, crossbows most of all. Snow bogs down war machines and blunts charges, storms scatter arrows, and heat spreads fire. Every kingdom is used to something, so read its description.</li>
 <li><b>Hiding and finding:</b> foot soldiers who stand still among trees cannot be seen, and their first blow hits 50% harder. A <b>spy</b> (guildhall) stays unseen even while walking. A <b>war hound</b> (stable) sniffs both out. A <b>falconer</b> (archery range) sends up a hawk to watch any place.</li>
 <li><b>The bell:</b> select the town center and ring the bell (or press B) to send villagers into houses, 4 in each. Ring again to send them back to work. Raiders have to burn a house to get at them. Burning homes pays a little gold but brings infamy, which means worse market prices and angrier enemies.</li>
+<li><b>Workers get better:</b> a villager who keeps at one trade earns a silver badge (5% faster) and later a gold one (10% faster). It shows next to their name, so keep your masters alive. Fishermen earn them too.</li>
+<li><b>Harbour chains:</b> pick Harbour chain and drag across water up to 14 tiles wide. Raised, it stops enemy ships and lets yours pass. Lowered, everyone passes. Warships can break it, and one broken link brings down the whole chain.</li>
+<li><b>Your shield:</b> pick colours, a pattern and a sigil when you set up a match. Heroes, Champions, formations, your town center and the small map all show it.</li>
+<li><b>Grand Cathedral:</b> if switched on for the match, a player in the Kingdom age can raise one. Everyone sees it, and if it stands for 3 minutes its owner wins.</li>
+<li><b>After a match:</b> the Chronicler’s notes show how the armies compared, what you gathered, and three things to do better.</li>
 <li><b>Bridges:</b> with villagers selected, drag a bridge from one bank to the other. Anyone can cross it, so guard it or knock it down.</li>
 <li><b>Winter ice:</b> rivers and lake edges freeze in winter. Then people can walk across, and ships are stuck. Get off before the thaw. Rain and snow turn the ground to mud, which slows horses and war machines.</li>
 <li><b>Edicts:</b> each time you reach a new age you choose one of three laws for your kingdom. A castle can call one more with a Royal decree.</li>
@@ -239,7 +246,7 @@ canvas{display:block}
 <li><b>Regicide:</b> everyone starts with a hero. Lose yours and you lose the match.</li>
 <li><b>Renown:</b> wins earn crowns, which unlock banners, hero titles and other kingdom bonuses. Every few crowns raise your level. Find it in the main menu.</li>
 <li><b>Seasons and weather:</b> farms give most in autumn and least in winter. Night and fog shorten sight. Tap the season above the small map to see what is happening and who is suffering.</li>
-<li><b>Shelter:</b> people left out in rain, storms, snow or a heat wave very slowly lose health and fight worse. They stop short of dying, but they are easy to beat. A <b>campfire</b> is only for winter: it keeps them warm in snow and on freezing nights, and heals them. It does nothing against rain. A <b>camp canopy</b> keeps off rain, storms and sun. Villagers and soldiers can both build them. Town centers, houses, storehouses and other buildings shelter people close by, and storms wear down ships far from shore. Choose Mild for weather that harms nobody.</li>
+<li><b>Shelter:</b> people left out in rain, storms, snow or a heat wave very slowly lose health and fight worse. Winter is the exception: soldiers left in snow or on freezing nights without a fire <b>will die</b>, from full health in about 3 minutes and sooner if wounded. Villagers and heroes only grow weak. A <b>campfire</b> is only for winter: it keeps them warm in snow and on freezing nights, and heals them. It does nothing against rain. A <b>camp canopy</b> keeps off rain, storms and sun. Villagers and soldiers can both build them. Town centers, houses, storehouses and other buildings shelter people close by, and storms wear down ships far from shore. Choose Mild for weather that harms nobody.</li>
 <li><b>Control groups:</b> press Shift and a number to save the selected units, and the number to pick them again. Twice jumps to them. On touch, use the + button; hold a group to change or clear it.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
@@ -254,6 +261,7 @@ canvas{display:block}
 <script src="sound.js?v=1798384197"></script>
 <script src="net.js?v=1798384197"></script>
 <script src="config.js?v=1798384197"></script><script src="noble.js?v=1798384197"></script><script src="vault.js?v=1798384197"></script>
+<script src="herald.js?v=1798384197"></script>
 <script src="extra.js?v=1798384197"></script>
 <script src="account.js?v=1798384197"></script>
 <script src="game.js?v=1798384197"></script>
