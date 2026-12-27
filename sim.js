@@ -77,6 +77,7 @@ const U = {
   aurochs:   {name:'Aurochs', at:'none', age:0, cost:[0,0,0,0], time:1, hp:190, atk:14, arm:1, range:0, cd:1.6, speed:2.1, sight:5, cls:'beast', meat:520, desc:'A huge wild ox. The most food of all, but it charges when hurt'},
   bear:      {name:'Bear', at:'none', age:0, cost:[0,0,0,0], time:1, hp:230, atk:19, arm:1, range:0, cd:1.5, speed:2.3, sight:6, cls:'beast', fierce:1, near:4.6, meat:340, desc:'Guards its ground. Come too close and it attacks'},
   lynx:      {name:'Lynx', at:'none', age:0, cost:[0,0,0,0], time:1, hp:60, atk:12, arm:0, range:0, cd:1, speed:3.1, sight:7, cls:'beast', fierce:1, near:3.8, meat:60, desc:'Waits in the woods and pounces on people who walk past'},
+  caravan:   {name:'Caravan', at:'none', age:0, cost:[0,40,0,0], time:1, hp:150, atk:0, arm:0, range:0, cd:2, speed:1.75, sight:6, cls:'siege', desc:'Carries goods to an ally. Whoever destroys it takes the cargo, so send guards with it. Wolves and bears attack lone caravans'},
   cart:      {name:'Supply cart', at:'market', age:1, cost:[0,80,0,20], time:12, hp:130, atk:0, arm:0, range:0, cd:2, speed:2.0, sight:6, cls:'siege', supply:12, desc:'Keeps troops within 12 tiles supplied, wherever they march'},
   wolf:      {name:'Wolf', at:'none', age:0, cost:[0,0,0,0], time:1, hp:48, atk:7, arm:0, range:0, cd:1.2, speed:2.6, sight:7, cls:'beast', fierce:1, meat:50, desc:'Hunts in packs and grows bolder at night'},
   warlord:   {name:'Warlord',       at:'none',hero:'cry',    age:3, cost:[0,0,0,0],    time:35, hp:900, atk:30, arm:5, range:0, cd:1.4, speed:1.6, sight:9, cls:'inf', bonus:{bld:25}, pierce:4, desc:'Leader of the horde'},
@@ -101,8 +102,8 @@ const B = {
   range:    {name:'Archery range',age:1, cost:[0,200,0,0],   time:30, w:3, hp:800,  sight:5, desc:'Trains archers'},
   stable:   {name:'Stable',       age:2, cost:[0,260,0,40],   time:32, w:3, hp:850,  sight:5, desc:'Trains cavalry'},
   smith:    {name:'Blacksmith',   age:1, cost:[0,200,40,0],   time:28, w:2, hp:650,  sight:4, desc:'Weapon, armour, horse and siege upgrades'},
-  path:     {name:'Dirt path', age:0, cost:[0,2,0,0],        time:.9,  w:1, hp:40,  sight:1, flat:1, line:1, road:1, desc:'Drag it between buildings and gates. Troops on it march 30% faster and mud cannot slow them. Everyone can use it, enemies too'},
-  road:     {name:'Paved road', age:1, cost:[0,0,3,0],       time:1.6, w:1, hp:80,  sight:1, flat:1, line:1, road:2, desc:'Troops on it march 55% faster. You can also draw it over a dirt path'},
+  path:     {name:'Dirt path', age:0, cost:[0,2,0,0],        time:.9,  w:1, hp:40,  sight:1, flat:1, line:1, road:1, desc:'Drag it between buildings and gates. Everyone moves 35% faster on it, mud cannot slow them, and anyone you send somewhere follows it. Everyone can use it, enemies too'},
+  road:     {name:'Paved road', age:1, cost:[0,0,3,0],       time:1.6, w:1, hp:80,  sight:1, flat:1, line:1, road:2, desc:'Everyone moves 55% faster on it. You can also draw it over a dirt path'},
   bridge:   {name:'Wooden bridge',age:0, cost:[0,8,0,0],     time:3,  w:1, hp:320,  sight:2, flat:1, line:1, span:1, desc:'Drag it across a river. Anyone can cross, ships pass under it, and enemies can burn it'},
   stonebridge:{name:'Stone bridge',age:2, cost:[0,0,8,0],    time:6,  w:1, hp:1600, sight:2, flat:1, line:1, span:1, desc:'A strong bridge that will not burn'},
   depot:    {name:'Supply depot', age:0, cost:[0,90,0,0],    time:12, w:2, hp:420,  sight:6, drop:1, camp:1, desc:'A forward base. Keeps troops within 22 tiles supplied and takes in goods. Soldiers can build it too'},
@@ -143,7 +144,7 @@ const STONY = ['chain','cathedral','stonebridge','bulwark','town','smith','tower
 const matOf = t => t.b||B[t.type]&&!U[t.type] ? STONY.includes(t.type)?'stone':'wood' : U[t.type].at2;
 // tech: timed research. need[level] = age required
 const X = {
-  age:    {name:'Advance', at:'town',  costs:[[800,250,0,0],[1800,500,0,700],[3000,800,0,1600]], times:[90,150,210]},
+  age:    {name:'Advance', at:'town',  costs:[[1400,500,0,0],[4000,1200,400,1700],[6500,1900,800,3500]], times:[150,270,360]},
   ladders:{name:'Scaling ladders', at:'barracks', need:[1], costs:[[60,120,0,0]], times:[28], desc:'Unlocks ladder bearers, who let foot soldiers climb over wooden and stone walls'},
   tools:  {name:'Better tools', at:'store', need:[1,2], costs:[[80,120,0,0],[150,200,0,60]], times:[25,35], desc:'+20% gathering'},
   blades: {name:'Sharper blades', at:'smith', need:[1,2,3], costs:[[135,0,0,70],[225,0,0,150],[345,0,0,270]], times:[35,45,60], desc:'Swords and axes: +2 slash damage. From level 2, cuts bleed'},
@@ -238,7 +239,8 @@ const FLAT = D => isBow(D) && !D.lob;
 const melee = (u, t) => { const D=U[u.type]; return D.range<2&&D.dt===t&&D.cls!=='siege'&&D.cls!=='ship'&&mil(u); };
 const ARMS = {blades:u=>melee(u,'slash'), points:u=>melee(u,'pierce'), hammers:u=>melee(u,'crush'), arrows:u=>isBow(U[u.type]), fire:u=>isBow(U[u.type])};
 /* soldiers are slower across open ground than on a path */
-const PACE = {off:.85, troops:[1,1.3,1.55], folk:[1,1.15,1.28]};
+const PACE = {off:.85, troops:[1,1.35,1.55], folk:[1,1.35,1.55]};
+const VAN = {load:2000, max:4};
 const POPMAX = 200, CARRY = 10;
 const RATE = [0, 0.85, 0.95, 0.8, 0.8, 1.15, 1.25];                  // per second by resource kind
 const FARMRATE = 0.7, MINERATE = 0.62;
@@ -255,7 +257,7 @@ const DIFF = {
 const DX = [1,-1,0,0,1,1,-1,-1], DY = [0,0,1,-1,1,-1,1,-1];
 const hypot = (a, b) => Math.sqrt(a * a + b * b);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const mil = u => u.type !== 'villager' && u.type !== 'fisher' && u.type !== 'transport' && u.type !== 'cart' && U[u.type]?.cls !== 'beast' && U[u.type]?.cls !== 'bird', ship = u => U[u.type].cls === 'ship';
+const mil = u => u.type !== 'villager' && u.type !== 'fisher' && u.type !== 'transport' && u.type !== 'cart' && u.type !== 'caravan' && U[u.type]?.cls !== 'beast' && U[u.type]?.cls !== 'bird', ship = u => U[u.type].cls === 'ship';
 
 /* scratch buffers for path search */
 const G = new Int32Array(MAXN*MAXN), FR = new Int32Array(MAXN*MAXN), ST = new Int32Array(MAXN*MAXN), CL = new Int32Array(MAXN*MAXN);
@@ -267,7 +269,7 @@ function hpop() { const r = heapI[0], i = heapI.pop(), f = heapF.pop(), n = heap
   heapI[c]=i; heapF[c]=f; return r; }
 
 /* every person is stored with the same fields in the same order, which the browser reads several times faster */
-const UK='id p type x y px py hp o tx ty tg tr path need cd cr cn lk stuck sx sy hx hy act f fg fk fl fx fy qx qy ph try sp bl gx gy via ok dr xk ex ht ble brn slw vx vy wx wy run rest rk rn au mo su st bf sh hs cl ux uy on dk kl cg bd nx lx ly la miss dby dbu pc hd hv fd hn ate eg et bt nw xp'.split(' ');
+const UK='id p type x y px py hp o tx ty tg tr path need cd cr cn lk stuck sx sy hx hy act f fg fk fl fx fy qx qy ph try sp bl gx gy via ok dr xk ex ht ble brn slw vx vy wx wy run rest rk rn au mo su st bf sh hs cl ux uy on dk kl cg bd nx lx ly la miss dby dbu pc hd hv fd hn ate eg et bt nw xp cv lb ar'.split(' ');
 function shape(o) { const u={}; for (const k of UK) u[k]=o[k]; for (const k in o) if (!UK.includes(k)) u[k]=o[k]; if (u.cg) u.cg=u.cg.map(shape); return u; }
 class World {
   constructor(s) { this.s = s; s.forms = s.forms || []; if (!s.rub) s.rub = new Array(s.terr.length).fill(0); if (!s.road) s.road = new Array(s.terr.length).fill(0); N = s.N = s.N || 64; this.ev = []; this.pend = []; this.index(); }
@@ -320,7 +322,7 @@ class World {
   /* which side the front door faces: 0 south, 1 east, 2 north, 3 west. New troops gather there unless a rally point was set */
   turn(b,q) { const f=k=>{ const h=b.w/2, d=h+.6; return [b.x+h+(k===1?d:k===3?-d:0),b.y+h+(k===0?d:k===2?-d:0)]; }, o=f(b.rot||0), n=f(q); if (hypot(b.rx-o[0],b.ry-o[1])<.01) { b.rx=clamp(n[0],.5,N-.5); b.ry=clamp(n[1],.5,N-.5); } b.rot=q; }
   count() { for (const P of this.s.players) { P.pop = 0; P.cap = 0; }
-    for (const u of this.s.units) { if (U[u.type].cls!=='bird') this.s.players[u.p].pop++; if (u.cg) this.s.players[u.p].pop+=u.cg.length; }
+    for (const u of this.s.units) { if (U[u.type].cls!=='bird'&&u.type!=='caravan') this.s.players[u.p].pop++; if (u.cg) this.s.players[u.p].pop+=u.cg.length; }
     for (const P of this.s.players) P.dock = 0; for (const b of this.s.blds) if (b.done) { this.s.players[b.p].cap += B[b.type].cap || 0; if (b.type === 'dock') this.s.players[b.p].dock = 1; if (b.type==='castle'&&this.s.seat) this.s.players[b.p].ec=1; if (b.cg) this.s.players[b.p].pop += b.cg.length; }
     for (const P of this.s.players) { P.cap = Math.min(POPMAX, P.cap+10*(P.up.hall||0)+(P.mod&&P.mod.pop||0)); if (P.horde) P.dock = 1; } }
   tall(b) { return !!b&&b.hp>0&&b.done&&(b.type==='wall'||b.type==='bulwark'||b.type==='gate'); }
@@ -380,7 +382,7 @@ class World {
     if (U[key]) { const D = U[key], mine = !D.kd || D.kd === P.kd; const out=D.hero&&(s1.vip||this.s.units.some(u=>u.p===p&&u.type===key&&u.hp>0)||this.s.blds.some(b=>b.p===p&&b.q.includes(key))); const cut=mil({type:key})?1-this.md(p,'cheap'):1; return {cost:cut<1?D.cost.map(v=>Math.round(v*cut)):D.cost, time:D.time, ok:mine && P.age >= D.age && !out && !(D.req&&!P.up[D.req]), hide:!mine, why:out?(s1.vip?'Your hero is all you have. Keep them alive':'Your hero is already with you'):mine&&P.age>=D.age&&D.req&&!P.up[D.req]?'Research '+X[D.req].name+' first':mine ? 'Needs the '+AGES[D.age]+' age' : 'Only '+KD[D.kd].name+' can train these'}; }
     const x = X[key]; if (!x) return null; const l = key === 'age' ? P.age : P.up[key]||0;
     if (l >= x.costs.length) return {max:1, ok:false, why:'Fully upgraded', cost:[0,0,0,0], time:1};
-    const n = key === 'age' ? 0 : x.need[l]; return {cost:x.costs[l], time:x.times[l], ok:P.age >= n && !P.busy[key], why:P.busy[key] ? 'Already in progress' : 'Needs the '+AGES[n]+' age'}; }
+    const n = key === 'age' ? 0 : x.need[l]; /* computer rivals pay less for the later ages, or they could not keep up an army as well */ const less=key==='age'&&l&&P.ai?(DIFF[P.ai.d].soft?.75:.55):1; return {cost:less<1?x.costs[l].map(v=>Math.round(v*less)):x.costs[l], time:x.times[l], ok:P.age >= n && !P.busy[key], why:P.busy[key] ? 'Already in progress' : 'Needs the '+AGES[n]+' age'}; }
 
   /* ---------- commands: the only way players and the AI change the match ---------- */
   apply(c) {
@@ -419,7 +421,7 @@ class World {
     case 'lock': { const b=this.whole(this.m.get(c.id)); if (b&&b.type==='chain'&&b.p===p&&b.done) { b.low=c.v?1:0; for (const e of s.blds) if (e.lead===b.id) e.low=b.low; this.ev.push({k:'chain',x:b.x,y:b.y,p,v:b.low}); return true; } if (!b||b.type!=='gate'||b.p!==p) return false; const v=c.v?1:0, q=[b], seen=new Set([b.id]); while (q.length) { const g=q.pop(); g.lock=v; for (let k=0;k<8;k++) { const e=this.m.get(s.occ[(g.y+DY[k])*N+g.x+DX[k]]); if (e&&e.type==='gate'&&e.p===p&&!seen.has(e.id)) { seen.add(e.id); q.push(e); } } } return true; }
     case 'target': { let t = this.m.get(c.id); if (t&&t.lead&&!this.foe(p,t.p)) t=this.whole(t); if (!t||(this.foe(p,t.p)&&this.safe(t))) return false; const wl=t.b&&B[t.type].wall&&this.foe(p,t.p), can=u=>CLIMBER[u.type]?this.scales(u,t):this.harms(u,t); if (wl&&!mine.some(can)) return false; for (const u of mine) u.nw=0;
       for (const u of mine) {
-        if (wl&&!can(u)||(t.type==='chain'&&this.foe(p,t.p)&&!ship(u)&&U[u.type].range<2)) continue; if (this.foe(p,t.p)) { if (u.on) { if (this.dist(u,t)<=this.reach(u)) { u.tg=t.id; continue; } this.down(u); } this.clear(u); if (u.type==='fisher'||u.type==='cart'||u.type==='transport') continue; if (U[u.type].heal) { u.o = 'move'; u.tx = clamp(t.x,.5,N-.5); u.ty = clamp(t.y,.5,N-.5); this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,3); } else { u.o = 'atk'; u.tg = t.id; } }
+        if (wl&&!can(u)||(t.type==='chain'&&this.foe(p,t.p)&&!ship(u)&&U[u.type].range<2)) continue; if (this.foe(p,t.p)) { if (u.on) { if (this.dist(u,t)<=this.reach(u)) { u.tg=t.id; continue; } this.down(u); } this.clear(u); if (u.type==='fisher'||u.type==='cart'||u.type==='caravan'||u.type==='transport') continue; if (U[u.type].heal) { u.o = 'move'; u.tx = clamp(t.x,.5,N-.5); u.ty = clamp(t.y,.5,N-.5); this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,3); } else { u.o = 'atk'; u.tg = t.id; } }
         else if (t.b && t.p === p && u.type === 'fisher') { if (t.type==='dock'&&t.done&&u.cn) { u.ph = 1; u.dr = t.id; if (u.o !== 'gather') { u.o = 'gather'; u.tr = -1; u.tg = 0; } this.goB(u, t); } }
         else if (t.b && t.p === p && u.type === 'villager') {
           if (t.type === 'farm' && t.done) { this.clear(u); this.toFarm(u, t); }
@@ -450,7 +452,10 @@ class World {
     case 'banner': { for (const u of mine) { if (u.o==='banner') return false; const b=this.prize(u); if (!b||(c.id&&b.id!==c.id)) continue; this.clear(u); u.o='banner'; u.tg=b.id; u.bt=0; u.hd=0; this.ev.push({k:'plant',x:u.x,y:u.y,p,q:b.p}); return true; } return false; }
     case 'power': { let any=false; for (const u of mine) { const w=U[u.type].hero; if (!w||(u.pc||0)>s.tick||u.on&&w!=='storm') continue; if (w==='storm') { const E=[]; for (const e of s.units) if (this.foe(e.p,p)&&e.hp>0&&(mil(e)||e.type==='villager'||U[e.type].fierce)) { const d=hypot(e.x-u.x,e.y-u.y); if (d<=this.reach(u)+2) E.push([d,e]); } if (!E.length) continue; E.sort((a,b)=>a[0]-b[0]||a[1].id-b[1].id); for (const [,e] of E.slice(0,16)) this.shoot(u,u.x,u.y-.5,e,30,'arrow'); } else for (const a of s.units) if (!this.foe(a.p,p)&&a.hp>0&&mil(a)&&hypot(a.x-u.x,a.y-u.y)<=8) { if (w==='heal') { a.hp=Math.min(U[a.type].hp,a.hp+U[a.type].hp*.35); a.ble=0; a.brn=0; } else a[w==='cry'?'bf':w==='shield'?'sh':'hs']=w==='charge'?160:200; a.mo=100; } u.pc=s.tick+1200; any=true; this.ev.push({k:'power',x:u.x,y:u.y,w,p}); } return any; }
     case 'stop': for (const u of mine) { if (u.eg) this.undig(u); this.clear(u); u.hx=u.x; u.hy=u.y; } return true;
-    case 'raze': { const b = this.whole(this.m.get(c.id)); if (!b||b.p!==p||(b.b&&b.done&&s.seat&&b.type==='castle')) return false; if (b.b && !b.done) this.pay(p,B[b.type].cost,-(b.n||1)); b.own = 1; b.hp = 0; return true; }
+    case 'haul': { if (c.v) { let any=false; for (const u of mine) if (u.cv&&u.cv.to!==p) { u.cv.to=p; u.path=null; u.need=null; u.o='haul'; u.try=0; any=true; } return any; } const b=this.m.get(c.id), Q=s.players[c.r|0], g=(c.g||[]).map(v=>v|0), sum=g.reduce((a,v)=>a+v,0);
+      if (!b||!b.b||b.p!==p||b.type!=='town'||!b.done||b.out||!Q||(c.r|0)===p||this.foe(p,c.r|0)||Q.dead||Q.empty||Q.horde||Q.wild||g.length!==4||g.some(v=>v<0)||sum<1||sum>VAN.load||s.units.filter(u=>u.p===p&&u.cv).length>=VAN.max||!this.near(c.r|0,b.x,b.y,e=>e.type==='town'&&e.done)) return false;
+      const cost=g.map((v,k)=>v+U.caravan.cost[k]); if (!this.afford(p,cost)) return false; this.pay(p,cost); const e=this.exit(b,0), u=this.addU(p,'caravan',e[0],e[1]); u.cv={to:c.r|0,g}; u.o='haul'; this.ev.push({k:'van',x:u.x,y:u.y,p,to:c.r|0,g,id:u.id}); return true; }
+    case 'raze': { const b = this.whole(this.m.get(c.id)); if (!b||b.p!==p||b.cv||(b.b&&b.done&&s.seat&&b.type==='castle')) return false; if (b.b && !b.done) this.pay(p,B[b.type].cost,-(b.n||1)); b.own = 1; b.hp = 0; return true; }
     case 'trade': { const k = c.r|0; if (k<0||k>2||!s.blds.some(b=>b.p===p&&b.type==='market'&&b.done)) return false; const pr = s.price[k];
       if (c.d === 'sell') { if (P.res[k] < 100) return false; P.res[k] -= 100; P.res[GOLD] += Math.round(pr*this.fee(p,'sell')); s.price[k] = Math.max(20, pr-3); }
       else { const g = Math.round(pr*this.fee(p,'buy')); if (P.res[GOLD] < g) return false; P.res[GOLD] -= g; P.res[k] += 100; s.price[k] = Math.min(300, pr+3); } return true; }
@@ -499,7 +504,7 @@ class World {
   forming() { const s=this.s; s.forms=s.forms.filter(f=>{ if (!f.off) return false; const us=[]; for (const k in f.off) { const u=this.m.get(+k); if (u&&u.fg===f.id&&u.hp>0) us.push(u); } f.t+=2;
       if (us.length<3) { for (const u of us) { u.fg=0; this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } return false; }
       if (us.some(u=>u.tg)) { f.b=30; return true; }                     // in a fight: the march waits
-      if (f.b>0) { f.b-=2; if (f.b<=0) { for (const [u,c,r] of this.layout(us,f.k,f.dx,f.dy)) f.off[u.id]=[c,r]; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; let q=us[0],bd=1e9; for (const u of us) { const e=hypot(u.x-cx,u.y-cy); if (e<bd) { bd=e; q=u; } } const A=this.astar(f.p,q.x,q.y,f.x|0,f.y|0,f.x|0,f.y|0,0,this.dom(us[0])); if (!A.ok) { this.march(f.p,us,f.x,f.y,f.k,f.a,f.fx,f.fy); return false; } f.ax=q.x; f.ay=q.y; f.way=A.t.slice(1).filter((v,i,l)=>i%3===2||i===l.length-1).map(i=>[i%N+.5,(i/N|0)+.5]); f.w=0; } }
+      if (f.b>0) { f.b-=2; if (f.b<=0) { for (const [u,c,r] of this.layout(us,f.k,f.dx,f.dy)) f.off[u.id]=[c,r]; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; let q=us[0],bd=1e9; for (const u of us) { const e=hypot(u.x-cx,u.y-cy); if (e<bd) { bd=e; q=u; } } const A=this.astar(f.p,q.x,q.y,f.x|0,f.y|0,f.x|0,f.y|0,0,this.dom(us[0]),false,true); if (!A.ok) { this.march(f.p,us,f.x,f.y,f.k,f.a,f.fx,f.fy); return false; } f.ax=q.x; f.ay=q.y; f.way=A.t.slice(1).filter((v,i,l)=>i%3===2||i===l.length-1).map(i=>[i%N+.5,(i/N|0)+.5]); f.w=0; } }
       // how far is everyone from his place? wait for them, but not for ever
       let lag=0, far=0; for (const u of us) { const e=hypot(u.x-u.vx,u.y-u.vy); lag+=e; if (e>1.7) far++; } lag/=us.length; const ready=lag<1.05&&far<=us.length*.15; if (ready) f.w=0; else f.w+=2; const go=ready||f.w>70?1:f.w<16&&f.go?.45:0; f.go=go>0?1:0;
       f.rd=s.paths?this.way((f.ay|0)*N+(f.ax|0)):0; let left=f.sp*(f.rd?PACE.troops[f.rd]:1)*go*2/TPS; while (left>0&&f.way.length) { const [a,b]=f.way[0], d=hypot(a-f.ax,b-f.ay); if (d<=left) { f.ax=a; f.ay=b; left-=d; f.way.shift(); } else { f.ax+=(a-f.ax)/d*left; f.ay+=(b-f.ay)/d*left; left=0; } }
@@ -528,22 +533,22 @@ class World {
       if (open) { bd=d; best=k; } } return best; }
 
   /* ---------- pathfinding ---------- */
-  astar(p,sx,sy,x0,y0,x1,y1,r,dom=0,dry=false) { const te=this.s.terr; let cut=0; if (dom!==1) { const Z=this.zones(), F=dom===2?Z.sea:Z.land, z=F[(sy|0)*N+(sx|0)]; if (z) { let hit=false; const a=Math.max(0,x0-r), b=Math.max(0,y0-r), c=Math.min(N-1,x1+r), d=Math.min(N-1,y1+r); for (let y=b;y<=d&&!hit;y++) for (let x=a;x<=c;x++) if (F[y*N+x]===z) { hit=true; break; } if (!hit) { cut=1; const mx=(x0+x1)>>1, my=(y0+y1)>>1; let to=null; for (let q=1;q<N&&!to;q++) { let bd=1e9; for (let j=-q;j<=q;j++) for (let i=-q;i<=q;i+=(Math.abs(j)===q?1:2*q)) { const x=mx+i,y=my+j; if (x<0||y<0||x>=N||y>=N||F[y*N+x]!==z||!this.pass(p,y*N+x,dom)) continue; const e=i*i+j*j; if (e<bd) { bd=e; to=[x,y]; } } } if (!to) return {ok:false,t:[(sy|0)*N+(sx|0)],it:50}; x0=x1=to[0]; y0=y1=to[1]; r=0; } } }
+  astar(p,sx,sy,x0,y0,x1,y1,r,dom=0,dry=false,road=false) { const te=this.s.terr; let cut=0; if (dom!==1) { const Z=this.zones(), F=dom===2?Z.sea:Z.land, z=F[(sy|0)*N+(sx|0)]; if (z) { let hit=false; const a=Math.max(0,x0-r), b=Math.max(0,y0-r), c=Math.min(N-1,x1+r), d=Math.min(N-1,y1+r); for (let y=b;y<=d&&!hit;y++) for (let x=a;x<=c;x++) if (F[y*N+x]===z) { hit=true; break; } if (!hit) { cut=1; const mx=(x0+x1)>>1, my=(y0+y1)>>1; let to=null; for (let q=1;q<N&&!to;q++) { let bd=1e9; for (let j=-q;j<=q;j++) for (let i=-q;i<=q;i+=(Math.abs(j)===q?1:2*q)) { const x=mx+i,y=my+j; if (x<0||y<0||x>=N||y>=N||F[y*N+x]!==z||!this.pass(p,y*N+x,dom)) continue; const e=i*i+j*j; if (e<bd) { bd=e; to=[x,y]; } } } if (!to) return {ok:false,t:[(sy|0)*N+(sx|0)],it:50}; x0=x1=to[0]; y0=y1=to[1]; r=0; } } }
     const s0=(sy|0)*N+(sx|0); let lim=70000;
     /* is the goal shut in, say by walls? a small flood from there tells at once, instead of a long search from here */
     if (dom!==1&&hypot(sx-(x0+x1)/2,sy-(y0+y1)/2)>9) { stamp++; const q=[]; let hit=false; for (let y=Math.max(0,y0-r);y<=Math.min(N-1,y1+r);y++) for (let x=Math.max(0,x0-r);x<=Math.min(N-1,x1+r);x++) { const i=y*N+x; if (this.pass(p,i,dom)) { ST[i]=stamp; q.push(i); } } for (let h=0;h<q.length&&!hit&&q.length<3500;h++) { const c=q[h], cx=c%N, cy=c/N|0; for (let k=0;k<4;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (ST[i]===stamp||!this.pass(p,i,dom)) continue; if (i===s0) { hit=true; break; } ST[i]=stamp; q.push(i); } } if (!hit&&q.length<3500) lim=2600; }
     stamp++; heapI.length=heapF.length=0;
-    const rd=dom!==2&&this.s.paths?1:0, hs=rd?.74:1; const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r), h=a>b?a*10+b*4:b*10+a*4; return (h>300?h*1.3-90:h)*hs; };   // far off, a good route quickly beats the perfect one slowly
+    const rd=dom!==2&&this.s.paths?1:0, hs=rd?road?.56:.74:1, W1=road?.52:.78, W2=road?.45:.68; const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r), h=a>b?a*10+b*4:b*10+a*4; return (h>300?h*1.3-90:h)*hs; };   // far off, a good route quickly beats the perfect one slowly
     ST[s0]=stamp; G[s0]=0; FR[s0]=-1; let best=s0,bh=H(sx|0,sy|0); hpush(s0,bh); let ok=bh===0&&!(dry&&te[s0]===1), it=0;
     while (heapI.length && !ok && it++<lim) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
       if (h<bh||(h===0&&dry)) { if (h<bh||te[c]!==1) { bh=h; best=c; } if (h===0&&!(dry&&te[c]===1)) { ok=true; best=c; break; } }
       for (let k=0;k<8;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (CL[i]===stamp||!this.pass(p,i,dom)) continue;
-        if (k>3 && (!this.pass(p,cy*N+x,dom)||!this.pass(p,y*N+cx,dom))) continue; let g=k>3?14:10; if (rd) { const w=this.way(i); if (w) g*=w>1?.68:.78; } g+=G[c]; if (dom===1) { const w=te[i]===1; if (w) g+=6; if (w!==(te[c]===1)) g+=45; }
+        if (k>3 && (!this.pass(p,cy*N+x,dom)||!this.pass(p,y*N+cx,dom))) continue; let g=k>3?14:10; if (rd) { const w=this.way(i); if (w) g*=w>1?W2:W1; } g+=G[c]; if (dom===1) { const w=te[i]===1; if (w) g+=6; if (w!==(te[c]===1)) g+=45; }
         if (ST[i]!==stamp||g<G[i]) { ST[i]=stamp; G[i]=g; FR[i]=c; hpush(i,g+H(x,y)); } } }
     const t=[]; for (let c=best;c!==-1;c=FR[c]) t.push(c); t.reverse(); return {ok:ok&&!cut,t,it}; }
   lineOk(p,ax,ay,bx,by,dom) { const te=this.s.terr, w0=te[(ay|0)*N+(ax|0)]===1; const d=hypot(bx-ax,by-ay), n=Math.ceil(d*4)||1; for (let i=0;i<=n;i++) { const x=ax+(bx-ax)*i/n, y=ay+(by-ay)*i/n;
       for (const e of [-.28,.28]) for (const g of [-.28,.28]) { const k=((y+e)|0)*N+((x+g)|0); if (!this.pass(p,k,dom)||(dom===1&&(te[k]===1)!==w0)) return false; } } return true; }
-  plan(u) { this.hv=this.heavy(u); const [x0,y0,x1,y1,r]=u.need; u.need=null; const D=this.dom(u), a=this.astar(u.p,u.x,u.y,x0,y0,x1,y1,r,D,D===1&&!(u.o==='move'&&this.s.terr[y0*N+x0]===1)); this.cost=a.it; u.ok=a.ok?1:0;
+  plan(u) { this.hv=this.heavy(u); const [x0,y0,x1,y1,r]=u.need; u.need=null; const D=this.dom(u), a=this.astar(u.p,u.x,u.y,x0,y0,x1,y1,r,D,D===1&&!(u.o==='move'&&this.s.terr[y0*N+x0]===1),!u.tg||u.o==='build'||u.o==='gather'||u.o==='board'||u.o==='enter'); this.cost=a.it; u.ok=a.ok?1:0;
     const pts=a.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (a.ok&&(u.o==='move'||u.o==='amove')&&!u.tg) { if (pts.length) pts[pts.length-1]=[u.tx,u.ty]; else pts.push([u.tx,u.ty]); } else if (a.ok&&!pts.length&&r===1&&u.o!=='gather') pts.push([(u.x|0)+.5,(u.y|0)+.5]);
     u.path=this.ease(u.p,u.x,u.y,pts,D); u.stuck=0; }
   speed(u) { return this.pace(u)*this.stride(u)*(u.slw>0?.65:1)*(u.hs>0?this.dash(u):1)*(u.o==='flee'?1.15:1)*(u.ex>=100?.88:1)*(u.su>=100?.88:1)*(U[u.type].cls==='siege'?1+this.md(u.p,'wheel'):U[u.type].cls==='cav'?1+this.md(u.p,'ride'):mil(u)&&U[u.type].cls!=='ship'?1+this.md(u.p,'march'):1); }
@@ -570,7 +575,7 @@ class World {
     // what is left behind: fire burns, deep cuts bleed, heavy blows stagger
     if (hot||ty==='fire') { if (at!=='stone') { t.brn=80; t.dby=by.p; t.dbu=by.id; } } else if (kind==='melee'&&src&&!t.b&&at!=='wood') { if (ty==='slash'&&mil(by)&&up.blades>1) { t.ble=70; t.dby=by.p; t.dbu=by.id; } else if (ty==='crush'&&up.hammers>1) t.slw=40; }
     T.hitT=this.s.tick; T.hitX=t.x; T.hitY=t.y; this.ev.push({k:'hit',x:t.b?t.x+t.w/2:t.x,y:t.b?t.y+t.w/2:t.y,b:!!t.b,p:t.p,ty:hot?'fire':ty});
-    if (t.hp<=0&&t.type==='town'&&t.done&&this.seat(t.p)) { this.sack(by.p,t); return; } if (t.hp<=0) { this.credit(by,t); if (t.b) { P.st.razed++; this.infamy(by.p,t); } else { P.st.kills++; T.st.lost++; this.fell(t,by.type||'tower'); if (src&&by.type==='wolf') by.fd=this.s.tick; if (src) { const k=P.st.by=P.st.by||{}; k[by.type]=(k[by.type]||0)+1; } const g=this.md(by.p,'loot'); if (g&&U[t.type].cls!=='beast') { P.res[GOLD]+=g; P.got[GOLD]+=g; } } }
+    if (t.hp<=0&&t.type==='town'&&t.done&&this.seat(t.p)) { this.sack(by.p,t); return; } if (t.hp<=0) { if (t.cv) t.lb=by.p; this.credit(by,t); if (t.b) { P.st.razed++; this.infamy(by.p,t); } else { P.st.kills++; T.st.lost++; this.fell(t,by.type||'tower'); if (src&&by.type==='wolf') by.fd=this.s.tick; if (src) { const k=P.st.by=P.st.by||{}; k[by.type]=(k[by.type]||0)+1; } const g=this.md(by.p,'loot'); if (g&&U[t.type].cls!=='beast') { P.res[GOLD]+=g; P.got[GOLD]+=g; } } }
     else if (!t.b&&t.o==='idle'&&mil(t)&&!U[t.type].heal&&!by.b) { t.o='auto'; t.tg=by.id; } }
   rank(u,wedge) { return this.order(u,wedge); }
   grade(u) { const k=u.kl||0; return k>=RANK[3]?3:k>=RANK[2]?2:k>=RANK[1]?1:0; }
@@ -593,7 +598,7 @@ class World {
   /* enemy horsemen flatten standing crops; the field needs a whole season to recover */
   trample() { const s=this.s; for (const b of s.blds) if (b.tr&&s.tick>b.tu) { b.tr=0; } for (const u of s.units) { if (U[u.type].cls!=='cav'||u.act!==1||u.hp<=0) continue; const o=s.occ[(u.y|0)*N+(u.x|0)], b=o&&this.m.get(o); if (b&&b.type==='farm'&&b.done&&this.foe(b.p,u.p)) this.ruin(b,.09); } }
   ruin(b,k) { const w=b.tr||0; b.tr=Math.min(1,w+k); b.tu=this.s.tick+SEASON; if (w<.25&&b.tr>=.25) this.ev.push({k:'trample',x:b.x+1,y:b.y+1,p:b.p,id:b.id}); }
-  afflict() { const s=this.s, end=(t)=>{ if (t.hp>0) return; this.credit(this.m.get(t.dbu),t); const P=s.players[t.dby], T=s.players[t.p]; if (t.b) { P.st.razed++; this.infamy(t.dby,t); } else { P.st.kills++; T.st.lost++; const q=this.m.get(t.dbu); this.fell(t,q?q.type:'fire'); } };
+  afflict() { const s=this.s, end=(t)=>{ if (t.hp>0) return; if (t.cv) t.lb=t.dby; this.credit(this.m.get(t.dbu),t); const P=s.players[t.dby], T=s.players[t.p]; if (t.b) { P.st.razed++; this.infamy(t.dby,t); } else { P.st.kills++; T.st.lost++; const q=this.m.get(t.dbu); this.fell(t,q?q.type:'fire'); } };
     for (const u of s.units) { if (u.slw>0) u.slw-=10; if (u.bf>0) u.bf-=10; if (u.sh>0) u.sh-=10; if (u.hs>0) u.hs-=10; if (U[u.type].hero&&u.hp>0&&s.tick-(u.ht||-999)>160) u.hp=Math.min(U[u.type].hp,u.hp+1.5); if (u.hp<=0||!(u.brn>0||u.ble>0)) continue; if (u.brn>0) { u.brn=this.wet(u)?0:u.brn-(this.burns(u.dby||0)<1?30:this.sky().fire>1?7:10); u.hp-=(U[u.type].at2==='wood'?2:1)*(u.eg===1?SIEGE.weak:1); } if (u.ble>0) { u.ble-=10; u.hp-=.8; } end(u); }
     for (const u of s.units) if (u.hp>0&&!u.on) { const i=s.occ[(u.y|0)*N+(u.x|0)], b=i&&this.m.get(i), c=U[u.type].cls; if (b&&b.type==='stakes'&&b.done&&b.hp>0&&this.foe(b.p,u.p)&&c!=='siege'&&c!=='ship') { u.hp-=c==='cav'?9:4.5; u.slw=Math.max(u.slw||0,20); u.dby=b.p; u.dbu=0; b.hp-=c==='cav'?14:8; this.ev.push({k:'hit',x:u.x,y:u.y,p:u.p,ty:'pierce'}); end(u); } }
     for (const b of s.blds) if (b.brn>0&&b.hp>0) { if (this.safe(b)) { b.brn=0; continue; } b.brn-=this.burns(b.dby||0)<1?40:this.sky().fire>1&&!hardy(s.players[b.p],'heat')?6:10; b.hp-=2.5; if (b.hp<=0&&b.type==='town'&&b.done&&this.seat(b.p)) { this.sack(b.dby||0,b); continue; } end(b); } }
@@ -647,7 +652,7 @@ class World {
     if (s.tick%10===0) this.afflict(); if (s.sky===1&&s.tick%20===10) this.exposed();
     if (s.tick%10===3) { this.veil(); this.trample(); } if (s.tick%1200===7) for (const P of s.players) if (P.inf>0) P.inf=Math.max(0,P.inf-.5);
     if (s.tick%40===0) this.raids(); if (s.tick%20===5) this.feed();
-    let gone=false; this.nerve(); for (const u of s.units) if (u.hp<=0) { gone=true; if (mil(u)) this.shock(u); if (U[u.type].meat&&!u.ate) { const q=(u.y|0)*N+(u.x|0); for (const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]) { const x=(u.x|0)+i,y=(u.y|0)+j,k=y*N+x; if (x>0&&y>0&&x<N-1&&y<N-1&&s.terr[k]===0&&!s.res[k]&&!s.occ[k]) { s.res[k]=6; s.amt[k]=U[u.type].meat; break; } } } if (u.cg&&u.cg.length) { s.players[u.p].st.lost+=u.cg.length; const n=u.cg.length; if (!this.ashore(u,1)) this.ev.push({k:'drown',x:u.x,y:u.y,p:u.p,n}); u.cg=[]; gone=true; } this.clear(u); this.m.delete(u.id); this.ev.push({k:'die',x:u.x,y:u.y,type:u.type,p:u.p,f:u.f}); }
+    let gone=false; this.nerve(); for (const u of s.units) if (u.hp<=0) { gone=true; if (u.ar) { this.m.delete(u.id); continue; } if (u.cv) { const w=u.lb, W=w!==undefined&&s.players[w]; if (W&&!W.wild&&!W.horde&&this.foe(w,u.p)) W.res=W.res.map((v,k)=>v+u.cv.g[k]); this.ev.push({k:'loot',x:u.x,y:u.y,p:u.p,by:W?w:-1,g:u.cv.g}); u.cv=null; } if (mil(u)) this.shock(u); if (U[u.type].meat&&!u.ate) { const q=(u.y|0)*N+(u.x|0); for (const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]) { const x=(u.x|0)+i,y=(u.y|0)+j,k=y*N+x; if (x>0&&y>0&&x<N-1&&y<N-1&&s.terr[k]===0&&!s.res[k]&&!s.occ[k]) { s.res[k]=6; s.amt[k]=U[u.type].meat; break; } } } if (u.cg&&u.cg.length) { s.players[u.p].st.lost+=u.cg.length; const n=u.cg.length; if (!this.ashore(u,1)) this.ev.push({k:'drown',x:u.x,y:u.y,p:u.p,n}); u.cg=[]; gone=true; } this.clear(u); this.m.delete(u.id); this.ev.push({k:'die',x:u.x,y:u.y,type:u.type,p:u.p,f:u.f}); }
     if (gone) s.units=s.units.filter(u=>u.hp>0); gone=false;
     for (const b of s.blds) if (b.lead&&b.lead!==b.id) { const h=this.m.get(b.lead); if (!h||h.hp<=0) { b.hp=0; b.own=1; } else { b.hp=h.hp; b.pr=h.pr; b.done=h.done; b.low=h.low; } }
     for (const b of s.blds) if (b.hp<=0) { gone=true; if (b.cg&&b.cg.length) this.eject(b,1); if (B[b.type].span&&b.done) this.span(b,0); if (B[b.type].wall&&b.done&&!b.own) { s.rub[b.y*N+b.x]=1; this.wake(b.x,b.y,22); this.ev.push({k:'breach',x:b.x,y:b.y,p:b.p}); } this.m.delete(b.id); for (const k of b.q) if (X[k]) s.players[b.p].busy[k]=0; for (let j=0;j<b.w;j++) for (let i=0;i<b.w;i++) s.occ[(b.y+j)*N+b.x+i]=0; this.ev.push({k:'fall',x:b.x,y:b.y,w:b.w,p:b.p,type:b.type}); }
@@ -717,6 +722,12 @@ class World {
       if ((s.tick+u.id)%14===0) { t.vx=clamp(t.x+dx/d*8,2,N-2); t.vy=clamp(t.y+dy/d*8,2,N-2); t.run=40; } const v=Math.min(d,D.speed*1.12/TPS), k=(u.id&1)?1:-1; if (Math.abs(dx)>.05) u.f=dx>0?1:-1; if (!this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)&&!this.tryMove(u,u.x-dy/d*v*k,u.y+dx/d*v*k)) u.hn=0; return true; }
     if (u.rest>0||(s.tick+u.id)%40) return false; const hungry=s.tick-(u.fd||0); if (hungry<1700) return false; let bd=14,far=false; for (const e of s.units) if (U[e.type].shy&&e.hp>0) { const d=hypot(e.x-u.x,e.y-u.y); if (d<26) far=true; if (d<bd) { bd=d; t=e; } } if (t) { for (const w of s.units) if (w.type==='wolf'&&!w.tg&&hypot(w.x-u.x,w.y-u.y)<8) w.hn=t.id; return true; }
     if (!far&&hungry>4800) { let b=null,fd=70; for (const q of s.blds) if ((q.type==='farm'||q.type==='house')&&q.done) { const d=hypot(q.x-u.wx,q.y-u.wy); if (d<fd) { fd=d; b=q; } } if (b&&fd>5) { u.wx+=(b.x-u.wx)/fd*3; u.wy+=(b.y-u.wy)/fd*3; u.vx=clamp(u.wx+this.rnd()*3-1.5,2,N-2); u.vy=clamp(u.wy+this.rnd()*3-1.5,2,N-2); if (fd<15&&fd>=12) this.ev.push({k:'prowl',x:u.x,y:u.y,p:b.p}); } } return false; }
+  /* a caravan drives itself to the nearest town of whoever it is meant for, and home again if they are gone */
+  haul(u) { const s=this.s, C=u.cv; if (!C) { this.clear(u); return; } const Q=s.players[C.to]; let t=Q&&!Q.dead&&!this.foe(u.p,C.to)?this.near(C.to,u.x,u.y,b=>b.type==='town'&&b.done&&!b.out):null; if (!t&&C.to!==u.p) { C.to=u.p; u.path=null; u.need=null; return; } if (!t) return;
+    if (this.dB(u.x,u.y,t)<=1.5) { Q.res=Q.res.map((v,k)=>v+C.g[k]); this.ev.push({k:'vanin',x:u.x,y:u.y,p:u.p,to:C.to,g:C.g}); u.cv=null; u.ar=1; u.hp=0; return; }
+    /* caught: the horses baulk while it is being hit, and shy when an enemy or a beast is close */
+    if (s.tick-(u.ht||-999)<30) return; if ((s.tick+u.id)%5===0&&s.units.some(e=>e.hp>0&&this.foe(e.p,u.p)&&(mil(e)||U[e.type].fierce)&&hypot(e.x-u.x,e.y-u.y)<3)) u.slw=20;
+    if (u.need) return; if (!u.path||!u.path.length) { if (u.rest>0) { u.rest--; return; } if (u.ok===0&&u.try===1) this.ev.push({k:'vanstuck',x:u.x,y:u.y,p:u.p}); u.try=(u.try||0)+1; u.rest=u.try>1?60:0; this.goB(u,t); return; } if (this.walk(u)) u.path=null; }
   /* boars come out at night and in autumn to root up fields */
   root(u) { const s=this.s, k=this.sky(), o=s.occ[(u.y|0)*N+(u.x|0)], f=o&&this.m.get(o); if (f&&f.type==='farm'&&f.done) { this.ruin(f,.012); if (this.rnd()<.12) { u.vx=clamp(f.x+this.rnd()*2,2,N-2); u.vy=clamp(f.y+this.rnd()*2,2,N-2); } return true; } if (!k.on||!(k.season===2||k.night>.5)||this.rnd()>.04) return false; let b=null,bd=20; for (const q of s.blds) if (q.type==='farm'&&q.done) { const d=hypot(q.x+1-u.x,q.y+1-u.y); if (d<bd) { bd=d; b=q; } } if (!b) return false; u.vx=b.x+.4+this.rnd()*1.2; u.vy=b.y+.4+this.rnd()*1.2; u.wx=u.wx*.5+u.vx*.5; u.wy=u.wy*.5+u.vy*.5; return true; }
   /* herds breed when there are enough of them, wolves when they are fed */
@@ -759,7 +770,7 @@ class World {
     if (u.o==='idle'||u.o==='amove'||u.o==='atk'||u.o==='auto') { let t=u.tg&&this.m.get(u.tg); if (!t||t.hp<=0||!t.b||!this.scales(u,t)) { if ((s.tick+u.id)%10===0) { t=null; let bd=u.o==='idle'?3.5:9; const c=u.o==='atk'&&u.tg&&this.m.get(u.tg), qx=c?c.x:u.x, qy=c?c.y:u.y; for (const b of s.blds) if (this.scales(u,b)&&b.hp>0&&this.foe(b.p,u.p)) { const d=this.dB(qx,qy,b)+this.dB(u.x,u.y,b)*.3+(b.br>s.tick&&u.type==='ladderer'?6:0)+(this.clearing(b)?0:5); if (d<bd) { bd=d; t=b; } } if (t) { if (u.o==='idle') { u.tx=u.x; u.ty=u.y; } u.o='amove'; u.tg=t.id; u.path=null; this.goB(u,t); return; } if (u.o==='atk'||u.o==='auto') { this.clear(u); return; } } else t=null; }
       if (t) { if (this.walk(u)&&!u.need) { u.try=(u.try||0)+1; if (u.try>3) this.clear(u); else this.goB(u,t); } return; } if (u.o==='idle') return; }
     if (u.o==='amove'&&!u.path&&!u.need) { this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); return; } if (this.walk(u)) this.clear(u); else this.jam(u); }
-  unit(u) { const s=this.s; if (u.cd>0) u.cd--; u.act=0; this.hv=this.heavy(u); if (u.o==='soar') { this.soar(u); return; } if (U[u.type].cls==='beast') { this.beast(u); return; } if (u.eg===3||u.eg===1) { if (u.eg===1&&!u.tg) { u.eg=0; u.et=0; } else if (--u.et<=0) { u.et=0; u.eg=u.eg===1&&u.type!=='siegetower'?2:0; if (u.eg===2) this.ev.push({k:'set',id:u.id,p:u.p}); } if (u.eg===3) return; } if (u.o==='flee') { this.flee(u); return; } if (u.on) { this.post(u); return; }
+  unit(u) { const s=this.s; if (u.cd>0) u.cd--; u.act=0; this.hv=this.heavy(u); if (u.cv&&u.o==='idle'&&(s.tick+u.id)%80===0) { u.o='haul'; u.try=0; u.rest=0; } if (u.o==='soar') { this.soar(u); return; } if (U[u.type].cls==='beast') { this.beast(u); return; } if (u.eg===3||u.eg===1) { if (u.eg===1&&!u.tg) { u.eg=0; u.et=0; } else if (--u.et<=0) { u.et=0; u.eg=u.eg===1&&u.type!=='siegetower'?2:0; if (u.eg===2) this.ev.push({k:'set',id:u.id,p:u.p}); } if (u.eg===3) return; } if (u.o==='flee') { this.flee(u); return; } if (u.on) { this.post(u); return; }
     if (u.fg&&!u.tg&&(u.o==='move'||u.o==='amove')) { const f=s.forms.find(f=>f.id===u.fg); if (!f||!f.off) { u.fg=0; this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } else { if (U[u.type].heal) { if (f.b>0&&this.tend(u)) return; } else if (u.o==='amove'&&(s.tick+u.id)%8===0) { const t=this.acquire(u,U[u.type].sight+(f.b>0?3:0)); if (t) { u.tg=t; u.path=null; u.need=null; return; } } this.keep(u,f); if (CLIMBER[u.type]&&u.o==='amove'&&(s.tick+u.id)%4===0&&this.ramp(u)) { this.clear(u); u.fg=0; } return; } }
     if (CLIMBER[u.type]) { this.tower(u); return; }
     if (U[u.type].heal&&!this.wet(u)) { if (u.o==='idle') { this.tend(u); return; } if (u.o==='amove'||u.o==='move') { if (this.tend(u)&&u.o==='amove') { u.path=null; return; } if (!u.path&&!u.need) { if (hypot(u.x-u.tx,u.y-u.ty)<1.5) { this.clear(u); return; } this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } if (this.walk(u)) this.clear(u); else this.jam(u); return; } if (u.o!=='idle') this.clear(u); return; } const D=U[u.type], look=(s.tick+u.id)%8===0;
@@ -775,6 +786,7 @@ class World {
       if (look) { const t=this.acquire(u,D.sight); if (t) { u.tg=t; u.path=null; u.need=null; return; } }
       if (u.nw>s.tick) return; if (!u.path&&!u.need) { if (hypot(u.x-u.tx,u.y-u.ty)<1.5) { this.clear(u); return; } this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); return; }
       if (this.walk(u)) { if (u.ok===0&&!ship(u)) { const w=this.block(u); if (!(w&&B[w.type].wall)&&this.shut(u)) { this.halt(u); return; } if (w) { u.tg=w.id; u.path=null; return; } } if (u.ok===0&&ship(u)) { const w=this.held(u); if (w) { u.tg=w.id; u.path=null; return; } } this.clear(u); } else this.jam(u); return; }
+    case 'haul': this.haul(u); return;
     case 'banner': this.plant(u); return;
     case 'move': if (this.walk(u)) this.clear(u); else this.jam(u); return;
     case 'gather': this.gather(u); return;
@@ -845,7 +857,7 @@ class World {
   /* ---------- computer player: plays through the same commands as a person ---------- */
   think(p) {
     const s=this.s, P=s.players[p], A=P.ai, D=DIFF[A.d], sec=s.tick/TPS; const mine=s.blds.filter(b=>b.p===p), town=mine.find(b=>b.type==='town'&&b.done); if (!town) return;
-    const tx=town.x+1.5, ty=town.y+1.5, ix=tx<N/2?1:-1, iy=ty<N/2?1:-1, V=[], M=[], S=[], F=[], TR=[], KING=[], Z=this.zones(), hz=Z.land[(town.y+1)*N+town.x+1]; const Q=[]; this.hv=false; for (const u of s.units) if (u.p===p) (s.vip&&U[u.type].hero?KING:u.type==='cart'||U[u.type].cls==='bird'||U[u.type].meek?[]:u.type==='fisher'?F:u.type==='transport'?TR:!mil(u)?V:ship(u)?S:u.o==='banner'?[]:u.on||u.o==='man'?Q:M).push(u);
+    const tx=town.x+1.5, ty=town.y+1.5, ix=tx<N/2?1:-1, iy=ty<N/2?1:-1, V=[], M=[], S=[], F=[], TR=[], KING=[], Z=this.zones(), hz=Z.land[(town.y+1)*N+town.x+1]; const Q=[]; this.hv=false; for (const u of s.units) if (u.p===p) (s.vip&&U[u.type].hero?KING:u.type==='cart'||u.type==='caravan'||U[u.type].cls==='bird'||U[u.type].meek?[]:u.type==='fisher'?F:u.type==='transport'?TR:!mil(u)?V:ship(u)?S:u.o==='banner'?[]:u.on||u.o==='man'?Q:M).push(u);
     const cnt={}, open=mine.filter(b=>!b.done&&!B[b.type].wall&&!B[b.type].road); for (const b of mine) cnt[b.type]=(cnt[b.type]||0)+1; const av=P.res.slice();
     const want=c=>{ const ok=c.every((v,i)=>!v||av[i]>=v); for (let i=0;i<4;i++) av[i]-=c[i]; return ok; };
     const cmd=c=>{ c.p=p; return this.apply(c); }; const lost=A.hd&&!mine.some(b=>b.type==='dock')&&A.d!=='peaceful'; { const d=mine.find(b=>b.type==='dock'); if (d) A.at=[d.x,d.y]; else if (A.at) { (A.sunk=A.sunk||[]).push(A.at); if (A.sunk.length>4) A.sunk.shift(); A.at=0; A.noDock=s.tick+500; } } if (lost) want(B.dock.cost);   // a sunk harbour comes before anything else
@@ -902,6 +914,7 @@ class World {
     const thin=M.length<[2,10,18,26][P.age]*(D.soft?.4:1); if (thin) muster();
     if (P.age>=1) { if (!cnt.range) place('range',tx,ty,5,16,1); if (P.age>=2&&!cnt.stable&&cnt.range) place('stable',tx,ty,5,16,1); if (cnt.range&&!cnt.smith) place('smith',tx,ty,5,14,1); if (cnt.smith&&!cnt.guild&&V.length>14&&!D.soft) place('guild',tx,ty,5,15,1); if (P.age>=2&&cnt.smith&&!cnt.chapel&&M.length>7&&!D.soft) place('chapel',tx,ty,5,15,1); if (cnt.smith&&(cnt.tower||0)<(D.soft?0:1+P.age)&&!(D.walls&&!A.ring&&sec<900)) place('tower',tx+ix*5,ty+iy*5,1,8,0); }
     if (P.age>=1&&cnt.smith&&!cnt.market&&(P.res[GOLD]<80||sec>780)) place('market',tx,ty,5,17,1);
+    if (s.tick>(A.gift||0)&&!town.out) { A.gift=s.tick+1800; let j=-1, k=-1; for (let q=0;q<s.players.length&&j<0;q++) { const Q=s.players[q]; if (q===p||this.foe(p,q)||Q.dead||Q.empty||Q.horde||Q.wild) continue; for (let i=0;i<4;i++) if (P.res[i]>1300&&Q.res[i]<150&&(k<0||P.res[i]>P.res[k])) { j=q; k=i; } } if (j>=0) { const g=[0,0,0,0]; g[k]=300; cmd({t:'haul',id:town.id,r:j,g}); } }
     if (cnt.market) { if (P.res[GOLD]<220) { let k=0; for (let i=1;i<3;i++) if (P.res[i]>P.res[k]) k=i; if (P.res[k]>500) cmd({t:'trade',r:k,d:'sell'}); } if (P.res[WOOD]<(P.res[GOLD]>1200?300:80)&&P.res[GOLD]>500) cmd({t:'trade',r:WOOD,d:'buy'}); }
     if (P.age>=2) { if (!cnt.workshop) place('workshop',tx,ty,5,17,1); if (cnt.workshop&&!cnt.castle&&!D.soft&&V.length>16) (place('castle',tx-ix*6,ty-iy*6,1,5,1)||place('castle',tx,ty,5,11,1)); if ((cnt.barracks||0)<2&&(A.d==='hard'||A.d==='brutal')) place('barracks',tx,ty,5,17,1); }
     for (const b of bar) { if (b.type==='store'&&V.length>14) { train(b,'tools'); break; } } for (const b of bar) if ((b.type==='smith'&&M.length>5)||(b.type==='guild'&&M.length>3)) { const k=UPS.filter(k=>X[k].at===b.type&&this.item(p,k).ok&&(k!=='gears'||M.some(u=>U[u.type].cls==='siege'))&&(k!=='shoes'||M.some(u=>U[u.type].cls==='cav'))&&(!ARMS[k]||M.filter(ARMS[k]).length>=3)); if (k.length) train(b,k[this.rnd()*k.length|0]); }
@@ -1050,7 +1063,7 @@ const unpack = s => { if (!s.packed) return s; const o={...s}; delete o.packed; 
 /* checks an order that came over the network; returns a safe copy or null */
 function clean(c, p) {
   if (!c||typeof c!=='object') return null; const o={p}, num=v=>typeof v==='number'&&isFinite(v), int=v=>Number.isInteger(v)&&v>=0&&v<1e7;
-  if (!['move','target','gather','board','unload','enter','leave','edict','decree','hawk','bell','banner','chain','auto','stance','shop','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock','turn','man','down','power'].includes(c.t)) return null; o.t=c.t;
+  if (!['move','target','gather','board','unload','enter','leave','edict','decree','hawk','bell','banner','chain','auto','stance','shop','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock','turn','man','down','power','haul'].includes(c.t)) return null; o.t=c.t;
   if (c.ids!==undefined) { if (!Array.isArray(c.ids)||c.ids.length>POPMAX||!c.ids.every(int)) return null; o.ids=[...new Set(c.ids)]; }
   for (const k of ['x','y']) if (c[k]!==undefined) { if (!num(c[k])) return null; o[k]=clamp(c[k],0,N); }
   if (num(c.fx)&&num(c.fy)&&(c.fx||c.fy)) { o.fx=clamp(c.fx,-1,1); o.fy=clamp(c.fy,-1,1); }
@@ -1058,10 +1071,11 @@ function clean(c, p) {
   if (o.i!==undefined&&o.i>=N*N) return null; if (c.a) o.a=1; if (c.v) o.v=1; if (c.q===1||c.q===2||c.q===3) o.q=c.q; if (has(FORMS,c.f)) o.f=c.f; if (c.d==='sell'||c.d==='buy') o.d=c.d;
   if (c.u!==undefined) { if (!has(U,c.u)&&!has(X,c.u)) return null; o.u=c.u; } if (c.b!==undefined) { if (!has(B,c.b)) return null; o.b=c.b; } if (c.e!==undefined) { if (!has(ED,c.e)&&!has(SHOP,c.e)) return null; o.e=c.e; }
   if (c.tiles!==undefined) { if (!Array.isArray(c.tiles)||c.tiles.length>40||!c.tiles.every(v=>int(v)&&v<N*N)) return null; o.tiles=c.tiles.slice(); }
+  if (c.g!==undefined) { if (!Array.isArray(c.g)||c.g.length!==4||!c.g.every(int)) return null; o.g=c.g.slice(); }
   if (c.t==='train'&&!o.u||c.t==='build'&&!o.b) return null; return o;
 }
 const badge=(g,x,y,r,k,ex,clock)=>{ const c=['#4a9be8','#8fd8ff','#ff9a3c'][k-1], full=ex>=100; g.save(); g.lineWidth=2; g.fillStyle='#fbf6ea'; g.strokeStyle=full&&clock%1<.5?'#e0433c':'#2b2420'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.save(); g.clip(); g.fillStyle=full?'#ff8f84':c; const h=2*r*Math.min(1,ex/100); g.globalAlpha=.75; g.fillRect(x-r,y+r-h,2*r,h); g.restore(); g.stroke(); g.strokeStyle=g.fillStyle='#2b2420'; g.lineWidth=1.5; const q=r*.55; g.beginPath(); if (k===1) { g.moveTo(x,y-q*1.1); g.quadraticCurveTo(x+q*1.1,y+q*.3,x,y+q); g.quadraticCurveTo(x-q*1.1,y+q*.3,x,y-q*1.1); g.fill(); } else if (k===2) { for (const [a,b] of [[1,0],[.5,.87],[-.5,.87]]) { g.moveTo(x-a*q,y-b*q); g.lineTo(x+a*q,y+b*q); } g.stroke(); } else { g.arc(x,y,q*.5,0,7); g.fill(); for (let i=0;i<8;i++) { const a=i*.785; g.moveTo(x+Math.cos(a)*q*.75,y+Math.sin(a)*q*.75); g.lineTo(x+Math.cos(a)*q*1.15,y+Math.sin(a)*q*1.15); } g.stroke(); } g.restore(); };
 const pk=P=>P.alt?{}:KD[P.kd], hardy=(P,k)=>!!KD[P.kd].wx&&KD[P.kd].wx.split(' ').includes(k);
-const api={SKILL,BOOM,CATH,harms,SIEGE,SCALE,hardy,PACE,ED,EDK,ALT,SHOP,STANCE,STANCED,WALLM,badge,CAMP,HARM,DAY,SEASON,SPELL,POWER,HERO,RANKS,SURV,pack,unpack,DT,AT,MULT,matOf,FORMS,isBow,mil,ship,World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
+const api={VAN,SKILL,BOOM,CATH,harms,SIEGE,SCALE,hardy,PACE,ED,EDK,ALT,SHOP,STANCE,STANCED,WALLM,badge,CAMP,HARM,DAY,SEASON,SPELL,POWER,HERO,RANKS,SURV,pack,unpack,DT,AT,MULT,matOf,FORMS,isBow,mil,ship,World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
 if (typeof module!=='undefined'&&module.exports) module.exports=api; else root.Sim=api;
 })(typeof self!=='undefined'?self:this);
