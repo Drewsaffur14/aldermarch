@@ -161,9 +161,11 @@ canvas{display:block}
 <div class="veil" id="pause" hidden><div class="card"><h2 id="pt">Paused</h2><button class="big" id="res">Resume</button><div class="seg"><button id="sfx">Sound</button><button id="mus">Music</button></div><button class="big alt" id="how2">How to play</button><button class="big alt" id="quit">Save and exit</button></div></div>
 <div class="veil" id="how" hidden><div class="card"><h2>How to play</h2><ul>
 <li><b>Phone and computer:</b> both can do everything. On a phone, <b>Several</b> keeps placing the same building (hold Shift on a computer), and <b>Move only</b> pulls troops back without stopping to fight.</li>
-<li><b>Win</b> by taking the enemy’s seat of power, marked with a crown. Without a castle that is the town center. Once a player finishes a <b>castle</b>, their town centers cannot be harmed, and losing the castle loses the match. One castle each. In survival you still lose when your town center falls.</li>
+<li><b>Win</b> by taking the enemy’s seat of power, marked with a crown. Without a castle that is the town center. Once a player finishes a <b>castle</b>, losing that castle loses the match, and their town centers can only be <b>sacked</b>: the raider takes a quarter of their food and gold (300 of each at most), and the hall stays shut until villagers repair it to half health. One castle each. In survival you still lose when your town center falls.</li>
 <li><b>Taking a castle:</b> it loses a tower and an arrow at three quarters, half and one quarter of its health. Below half it trains no troops until repaired. Below a quarter, a hero or Champion standing beside it can <b>plant a banner</b> (B) and take it in 6 or 8 seconds, unless an enemy soldier comes close.</li>
 <li><b>War machines set up:</b> ballistas need 1.5 seconds, catapults 2.5 and trebuchets 5 before they shoot, and they take 25% more damage meanwhile. They pack up again before moving, so guard them. Rams never need to.</li>
+<li><b>Breaking walls:</b> any soldier can hack at a palisade, and fire arrows burn it. Stone walls and gates only fall to war machines and axe troops (Harrow reavers, Varangians, Berserkers and the heroes Jarl Hrafn and Harald). Fortified walls only fall to war machines.</li>
+<li><b>Ladders:</b> research Scaling ladders at the barracks, then train <b>ladder bearers</b> for 15 wood each. Tap a wooden or stone enemy wall, or Raise ladder, and foot soldiers can climb over at that spot for as long as the bearer lives. Fortified walls need a <b>siege tower</b>.</li>
 <li><b>Breaches:</b> a broken wall leaves rubble. Anyone can cross it slowly, and a wall takes half as long again to rebuild there.</li>
 <li><b>Touch:</b> tap to select, then tap the ground, a tree or an enemy to give an order. Drag to look around, pinch to zoom. Double-tap a unit to select all of its kind in view.</li>
 <li><b>Mouse:</b> drag a box to select, right-click to order, scroll to zoom. To look around, hold the right button and drag, push the mouse against the edge of the window, or use WASD or the arrow keys. Shift and right-click makes an attack move. Shift-click places several buildings.</li>
@@ -175,7 +177,7 @@ canvas{display:block}
 <li><b>Paths:</b> soldiers are slow across open ground. Select villagers, pick Dirt path or Paved road, and drag from one place to another, such as from the barracks to a gate. Troops march 30% faster on dirt and 55% faster on paving, and mud cannot slow them. Orders follow a nearby path by themselves. Enemies can use your paths too.</li>
 <li><b>Formations:</b> select three or more troops and pick one, or press F. Hold and drag to choose which way they face.</li>
 <li><b>Damage types:</b> every weapon slashes, pierces, crushes or burns, and every target is light, mail, plate, wood or stone. Select any unit, even an enemy, to see its type.<table id="dmg"><tr><th></th><th>Light</th><th>Mail</th><th>Plate</th><th>Wood</th><th>Stone</th></tr><tr><th>Slash</th><td class="g">125%</td><td class="">100%</td><td class="w">75%</td><td class="">100%</td><td class="w">80%</td></tr><tr><th>Pierce</th><td class="g">110%</td><td class="">105%</td><td class="w">85%</td><td class="w">85%</td><td class="w">65%</td></tr><tr><th>Crush</th><td class="">90%</td><td class="g">110%</td><td class="g">135%</td><td class="g">110%</td><td class="g">110%</td></tr><tr><th>Fire</th><td class="g">125%</td><td class="">100%</td><td class="w">85%</td><td class="g">160%</td><td class="w">50%</td></tr></table>Swords slash. Spears, lances and arrows pierce. Maces and war machines crush. Blacksmith upgrades add bleeding, armour piercing, staggering and fire.</li>
-<li><b>Archers on walls:</b> select archers and tap your stone wall or gate, or use Man walls. Up there they shoot two tiles further and take half the arrow damage. Foot soldiers cannot reach them without Scaling ladders (barracks) or a Siege tower (machinery shop). Rams and catapults bring the wall down, and the archers with it.</li>
+<li><b>Archers on walls:</b> select archers and tap your stone wall or gate, or use Man walls. Up there they shoot two tiles further and take half the arrow damage. Foot soldiers cannot reach them without a ladder or a siege tower. Rams and catapults bring the wall down, and the archers with it.</li>
 <li><b>Ages:</b> each new age unlocks stronger walls, defences and troops. Tap the age at the top of the screen to see what comes next. Select a wall to upgrade it.</li>
 <li><b>Defences:</b> stakes and lookout posts cost only wood and suit a palisade. Watchtowers come in the Feudal age, ballista towers in the Castle age, and the long-range trebuchet platform in the Kingdom age.</li>
 <li><b>Heroes:</b> each kingdom has one, trained at the town center from the Feudal age. Troops near a hero hit harder and hold their nerve. Select the hero and press the power button (or G) once a minute.</li>
@@ -206,13 +208,13 @@ canvas{display:block}
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="../sim.js?v=1798363467"></script>
-<script src="art.js?v=1798363467"></script>
-<script src="../sound.js?v=1798363467"></script>
-<script src="../net.js?v=1798363467"></script>
+<script src="../sim.js?v=1798383481"></script>
+<script src="art.js?v=1798383481"></script>
+<script src="../sound.js?v=1798383481"></script>
+<script src="../net.js?v=1798383481"></script>
 <script src="../config.js"></script>
-<script src="../extra.js?v=1798363467"></script>
-<script src="../account.js?v=1798363467"></script>
-<script src="game.js?v=1798363467"></script>
+<script src="../extra.js?v=1798383481"></script>
+<script src="../account.js?v=1798383481"></script>
+<script src="game.js?v=1798383481"></script>
 </body>
 </html>
