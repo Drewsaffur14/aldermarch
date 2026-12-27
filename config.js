@@ -1,7 +1,11 @@
-/* Accounts: fill in the two values from your Firebase project (Project settings, Your apps, Web app).
-   They only name the project; the rules in firestore.rules keep every player's data private.
-   Leave them empty and the game works without accounts. */
-window.AM_FIREBASE = {
-  apiKey: '',
-  projectId: ''
-};
+/* Accounts: where players' saves are kept. These are free public relays that anyone may use (the Nostr network), so
+   there is nothing to sign up for or pay. Everything is encrypted on the player's own device before it is sent, and
+   every save goes to all of them, so one or two may disappear without losing anything. Empty the list to turn accounts off. */
+window.AM_STORE = [
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://relay.snort.social',
+  'wss://nostr.mom',
+  'wss://offchain.pub',
+  'wss://nostr.bitcoiner.social'
+];
