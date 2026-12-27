@@ -105,7 +105,7 @@ const B = {
   road:     {name:'Paved road', age:1, cost:[0,0,3,0],       time:1.6, w:1, hp:80,  sight:1, flat:1, line:1, road:2, desc:'Troops on it march 55% faster. You can also draw it over a dirt path'},
   bridge:   {name:'Wooden bridge',age:0, cost:[0,8,0,0],     time:3,  w:1, hp:320,  sight:2, flat:1, line:1, span:1, desc:'Drag it across a river. Anyone can cross, ships pass under it, and enemies can burn it'},
   stonebridge:{name:'Stone bridge',age:2, cost:[0,0,8,0],    time:6,  w:1, hp:1600, sight:2, flat:1, line:1, span:1, desc:'A strong bridge that will not burn'},
-  depot:    {name:'Supply depot', age:1, cost:[0,90,0,0],    time:12, w:2, hp:420,  sight:6, drop:1, camp:1, desc:'A forward base. Keeps troops within 22 tiles supplied and takes in goods. Soldiers can build it too'},
+  depot:    {name:'Supply depot', age:0, cost:[0,90,0,0],    time:12, w:2, hp:420,  sight:6, drop:1, camp:1, desc:'A forward base. Keeps troops within 22 tiles supplied and takes in goods. Soldiers can build it too'},
   goldmine: {name:'Deep gold mine',age:3, cost:[0,160,120,0], time:30, w:2, hp:700,  sight:4, mine:3, desc:'Endless gold for up to 6 villagers, for when the surface gold is gone'},
   quarry:   {name:'Quarry',       age:3, cost:[0,200,0,60],  time:30, w:2, hp:800,  sight:4, mine:2, desc:'Endless stone for up to 6 villagers'},
   grove:    {name:'Tree nursery', age:3, cost:[80,0,40,40],  time:26, w:2, hp:400,  sight:4, mine:1, desc:'Endless wood for up to 6 villagers'},
