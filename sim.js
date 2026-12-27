@@ -89,6 +89,8 @@ const B = {
   range:    {name:'Archery range',age:1, cost:[0,140,0,0],   time:24, w:3, hp:800,  sight:5, desc:'Trains archers'},
   stable:   {name:'Stable',       age:1, cost:[0,150,0,0],   time:24, w:3, hp:850,  sight:5, desc:'Trains cavalry'},
   smith:    {name:'Blacksmith',   age:1, cost:[0,120,0,0],   time:20, w:2, hp:650,  sight:4, desc:'Weapon, armour, horse and siege upgrades'},
+  path:     {name:'Dirt path', age:0, cost:[0,2,0,0],        time:.9,  w:1, hp:40,  sight:1, flat:1, line:1, road:1, desc:'Drag it between buildings and gates. Troops on it march 30% faster and mud cannot slow them. Everyone can use it, enemies too'},
+  road:     {name:'Paved road', age:1, cost:[0,0,3,0],       time:1.6, w:1, hp:80,  sight:1, flat:1, line:1, road:2, desc:'Troops on it march 55% faster. You can also draw it over a dirt path'},
   bridge:   {name:'Wooden bridge',age:0, cost:[0,8,0,0],     time:3,  w:1, hp:320,  sight:2, flat:1, line:1, span:1, desc:'Drag it across a river. Anyone can cross, ships pass under it, and enemies can burn it'},
   stonebridge:{name:'Stone bridge',age:2, cost:[0,0,8,0],    time:6,  w:1, hp:1600, sight:2, flat:1, line:1, span:1, desc:'A strong bridge that will not burn'},
   depot:    {name:'Supply depot', age:1, cost:[0,90,0,0],    time:12, w:2, hp:420,  sight:6, drop:1, camp:1, desc:'A forward base. Keeps troops within 22 tiles supplied and takes in goods. Soldiers can build it too'},
@@ -217,6 +219,8 @@ const UPS = Object.keys(X).filter(k => k !== 'age'), noUps = () => { const o = {
 const isBow = D => D.range >= 2 && D.cls !== 'siege' && !D.heal && !D.splash;
 const melee = (u, t) => { const D=U[u.type]; return D.range<2&&D.dt===t&&D.cls!=='siege'&&D.cls!=='ship'&&mil(u); };
 const ARMS = {blades:u=>melee(u,'slash'), points:u=>melee(u,'pierce'), hammers:u=>melee(u,'crush'), arrows:u=>isBow(U[u.type]), fire:u=>isBow(U[u.type])};
+/* soldiers are slower across open ground than on a path */
+const PACE = {off:.85, troops:[1,1.3,1.55], folk:[1,1.15,1.28]};
 const POPMAX = 200, CARRY = 10;
 const RATE = [0, 0.85, 0.95, 0.8, 0.8, 1.15, 1.25];                  // per second by resource kind
 const FARMRATE = 0.7, MINERATE = 0.62;
@@ -251,7 +255,7 @@ class World {
   constructor(s) { this.s = s; s.forms = s.forms || []; N = s.N = s.N || 64; this.ev = []; this.pend = []; this.index(); }
   use() { N = this.s.N; }                                // make this match's map size the current one
   index() { this.m = new Map(); for (const u of this.s.units) this.m.set(u.id, u); for (const b of this.s.blds) this.m.set(b.id, b); }
-  static load(json) { const s = unpack(typeof json === 'string' ? JSON.parse(json) : json); s.map = s.map || 'meadow'; s.units=s.units.map(shape); for (const b of s.blds) if (b.cg) b.cg=b.cg.map(shape); s.price = s.price || [100,100,100];
+  static load(json) { const s = unpack(typeof json === 'string' ? JSON.parse(json) : json); s.map = s.map || 'meadow'; if (!s.road) s.road=new Array(s.terr.length).fill(0); s.units=s.units.map(shape); for (const b of s.blds) if (b.cg) b.cg=b.cg.map(shape); s.price = s.price || [100,100,100];
     s.players.forEach((P, p) => { if (P.team === undefined) P.team = p; if (!P.kd) P.kd = 'harrow'; P.up = Object.assign(noUps(), P.up); P.got = P.got || [0,0,0,0]; if (!P.nm) P.nm = P.ai ? 'Rival' : 'You'; }); return new World(s); }
   /* the sum of everything edicts change for this player */
   md(p,k) { const m=this.s.players[p].mod; return m&&m[k]||0; }
@@ -280,7 +284,16 @@ class World {
   /* ---------- entities ---------- */
   addU(p, type, x, y) { const u = shape({id:this.s.next++, p, type, x, y, px:x, py:y, hp:U[type].hp, o:'idle', tx:x, ty:y, tg:0, tr:-1, path:null, need:null, cd:0, cr:0, cn:0, lk:0, stuck:0, sx:x, sy:y, hx:x, hy:y, act:0, f:1});
     this.s.units.push(u); this.m.set(u.id, u); return u; }
-  addB(p, type, x, y, done) { const d = B[type]; const b = {id:this.s.next++, b:1, p, type, x, y, w:d.w, hp:done ? d.hp : Math.ceil(d.hp*0.1), done:!!done, pr:done ? 1 : 0, q:[], qt:0, cd:0, rx:0, ry:0, rt:-1, wk:0};
+  /* paths: 0 none, 1 dirt, 2 paved. Bridges and gates carry a path across */
+  way(i) { const s=this.s, w=s.road[i]; if (w) return w; if (!s.paths) return 0; if (s.terr[i]===4) return 1; const o=s.occ[i], b=o&&this.m.get(o); return b&&b.type==='gate'&&b.done?1:0; }
+  lay(b) { const s=this.s; s.road[b.y*N+b.x]=B[b.type].road; s.paths=(s.paths||0)+1; s.blds.splice(s.blds.indexOf(b),1); this.m.delete(b.id); s.occ[b.y*N+b.x]=0; }
+  /* feet anywhere on the path or right beside it count, so a column two abreast fits on one tile */
+  onway(u) { if (!this.s.paths) return 0; const x=u.x|0, y=u.y|0; let w=this.way(y*N+x); if (w) return w; const fx=u.x-x, fy=u.y-y; if (fx<.4&&x>0) w=this.way(y*N+x-1); if (!w&&fx>.6&&x<N-1) w=this.way(y*N+x+1); if (!w&&fy<.4&&y>0) w=this.way((y-1)*N+x); if (!w&&fy>.6&&y<N-1) w=this.way((y+1)*N+x); return w; }
+  stride(u) { if (!this.s.paths||U[u.type].cls==='ship'||U[u.type].cls==='beast') return 1; let w=this.onway(u); if (u.fg&&w<2) { const f=this.s.forms.find(f=>f.id===u.fg); if (f&&f.rd>w) w=f.rd; } return w?(u.type==='villager'?PACE.folk:PACE.troops)[w]:1; }
+  /* cut corners off a route, but stay on a path once it leads along one */
+  ease(p,x,y,pts,D) { const s=this.s, R=s.paths, lv=q=>this.way((q[1]|0)*N+(q[0]|0))?1:0, along=(ax,ay,b)=>{ const n=Math.ceil(hypot(b[0]-ax,b[1]-ay)*3)||1; for (let i=0;i<=n;i++) if (!this.way(((ay+(b[1]-ay)*i/n)|0)*N+((ax+(b[0]-ax)*i/n)|0))) return false; return true; }, out=[]; let i=0;
+    while (i<pts.length) { let j=i; const L=R?lv(pts[i]):0; while (j+1<pts.length&&j-i<14&&(!R||(lv(pts[j+1])===L&&(!L||along(x,y,pts[j+1]))))&&this.lineOk(p,x,y,pts[j+1][0],pts[j+1][1],D)) j++; out.push(pts[j]); [x,y]=pts[j]; i=j+1; } return out; }
+  addB(p, type, x, y, done) { const d = B[type]; if (!d.road&&!d.wall&&this.s.paths) for (let j=0;j<d.w;j++) for (let i=0;i<d.w;i++) this.s.road[(y+j)*N+x+i]=0; const b = {id:this.s.next++, b:1, p, type, x, y, w:d.w, hp:done ? d.hp : Math.ceil(d.hp*0.1), done:!!done, pr:done ? 1 : 0, q:[], qt:0, cd:0, rx:0, ry:0, rt:-1, wk:0};
     if (d.span&&this.s.res[y*N+x]===5) { this.s.res[y*N+x]=0; this.s.amt[y*N+x]=0; }
     b.rx = x+d.w/2; b.ry = y+d.w+0.6; if (type === 'dock') { let bd=1e9; for (let j=-2;j<=d.w+1;j++) for (let i=-2;i<=d.w+1;i++) { if (i>=0&&j>=0&&i<d.w&&j<d.w) continue; const X=x+i,Y=y+j; if (X<0||Y<0||X>=N||Y>=N||this.s.terr[Y*N+X]!==1) continue; const q=Math.abs(hypot(i-1,j-1)-2.6); if (q<bd) { bd=q; b.rx=X+.5; b.ry=Y+.5; } } }
     this.s.blds.push(b); this.m.set(b.id, b);
@@ -307,7 +320,7 @@ class World {
   pass(p, i, dom) { const s = this.s, t = s.terr[i]; if (t === 2 || s.res[i] || (dom === 2 ? t === 0 || t === 5 : t === 1 && dom !== 1)) return false; const o = s.occ[i]; if (!o) return true;
     const b = this.m.get(o); if (b && b.br > s.tick && !this.hv && s.players[p].team === b.bt) return true;   // a siege tower stands against it
     return !b || !!B[b.type].flat || (b.type === 'gate' && b.done && !b.lock && !this.foe(b.p, p)); }
-  canPlace(type, x, y) { const w = B[type].w, s = this.s; if (x<1||y<1||x+w>N-1||y+w>N-1) return false; if (B[type].span) { const k=y*N+x; return s.terr[k]===1&&(!s.res[k]||s.res[k]===5)&&!s.occ[k]; }
+  canPlace(type, x, y) { const w = B[type].w, s = this.s; if (x<1||y<1||x+w>N-1||y+w>N-1) return false; if (B[type].road) { const k=y*N+x; return s.terr[k]===0&&!s.res[k]&&!s.occ[k]&&s.road[k]<B[type].road; } if (B[type].span) { const k=y*N+x; return s.terr[k]===1&&(!s.res[k]||s.res[k]===5)&&!s.occ[k]; }
     if (type === 'dock') { let wat=0, lnd=0, out=0, inl=0; const Z=this.zones(); for (let j=-1;j<=w;j++) for (let i=-1;i<=w;i++) { const k=(y+j)*N+x+i, t=s.terr[k], inn=i>=0&&j>=0&&i<w&&j<w; if (inn) { if (t>1||s.res[k]||s.occ[k]) return false; t?wat++:lnd++; } else if (!s.occ[k]&&!s.res[k]) { if (t===1&&Z.size[Z.sea[k]]>=22) out++; else if (t===0) inl++; } } return wat>=3&&lnd>=1&&out>=2&&inl>=1; }
     for (let j=0;j<w;j++) for (let i=0;i<w;i++) { const k=(y+j)*N+x+i; if (s.terr[k]||s.res[k]||s.occ[k]) return false; } return true; }
   /* bridge pieces in building order, starting from the bank; loose ones in mid-river are left out */
@@ -432,7 +445,7 @@ class World {
     for (const [u,a,b] of bad) { let best=null,bd=1e9; const g=U[u.type].cls==='siege'?1.2:U[u.type].cls==='cav'?.8:.62; for (let r=1;r<13&&(!best||r*.7<bd+1);r++) for (let j=-r;j<=r;j++) for (let i=-r;i<=r;i++) { if (Math.max(Math.abs(i),Math.abs(j))!==r) continue; const e=a+i*.7, f=b+j*.7, d=hypot(e-a,f-b)+hypot(e-x,f-y)*.15; if (d<bd&&free(e,f,g)) { bd=d; best=[e,f]; } } const v=best||[x,y]; used.push(v); res.push([u,v[0],v[1]]); } return res; }
   /* send a group off as one body. The formation itself travels the route (ax, ay) and everyone keeps his place in it (off) */
   formUp(p,us,x,y,kind,atk,fx,fy) { const te=this.s.terr, dom=this.dom(us[0]); if (!this.pass(p,(y|0)*N+(x|0),dom)||te[(y|0)*N+(x|0)]===1) return false; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; let lead=us[0],bd=1e9; for (const u of us) { const e=hypot(u.x-cx,u.y-cy); if (e<bd) { bd=e; lead=u; } }
-    if (hypot(x-cx,y-cy)>5&&!us.some(u=>this.wet(u))) { const A=this.astar(p,lead.x,lead.y,x|0,y|0,x|0,y|0,0,dom); if (A.ok&&!A.t.some(i=>te[i]===1)) { const pts=A.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (pts.length) pts[pts.length-1]=[x,y]; const way=[]; let a=lead.x,b=lead.y,i=0; while (i<pts.length) { let j=i; while (j+1<pts.length&&j-i<14&&this.lineOk(p,a,b,pts[j+1][0],pts[j+1][1],dom)) j++; way.push(pts[j]); [a,b]=pts[j]; i=j+1; }
+    if (hypot(x-cx,y-cy)>5&&!us.some(u=>this.wet(u))) { const A=this.astar(p,lead.x,lead.y,x|0,y|0,x|0,y|0,0,dom); if (A.ok&&!A.t.some(i=>te[i]===1)) { const pts=A.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (pts.length) pts[pts.length-1]=[x,y]; const way=this.ease(p,lead.x,lead.y,pts,dom);
         let sp=9; for (const u of us) { u.slw=0; sp=Math.min(sp,this.pace(u)); } const id=this.s.next++, f={id,p,k:kind,a:atk,x,y,fx,fy,ax:lead.x,ay:lead.y,way,sp,dx:0,dy:1,off:{},w:0,t:0}; const [dx,dy]=this.ahead(f,3); f.dx=dx; f.dy=dy; for (const [u,c,r] of this.layout(us,kind,dx,dy)) { f.off[u.id]=[c,r]; this.clear(u); u.o=atk?'amove':'move'; u.tx=u.hx=x; u.ty=u.hy=y; u.vx=u.x; u.vy=u.y; u.fg=id; } this.s.forms.push(f); this.dress(f,us,0); return true; } }
     this.march(p,us,x,y,kind,atk,fx,fy); return true; }
   /* which way the route leads, a few tiles on */
@@ -448,14 +461,14 @@ class World {
       if (f.b>0) { f.b-=2; if (f.b<=0) { for (const [u,c,r] of this.layout(us,f.k,f.dx,f.dy)) f.off[u.id]=[c,r]; let cx=0,cy=0; for (const u of us) { cx+=u.x; cy+=u.y; } cx/=us.length; cy/=us.length; let q=us[0],bd=1e9; for (const u of us) { const e=hypot(u.x-cx,u.y-cy); if (e<bd) { bd=e; q=u; } } const A=this.astar(f.p,q.x,q.y,f.x|0,f.y|0,f.x|0,f.y|0,0,this.dom(us[0])); if (!A.ok) { this.march(f.p,us,f.x,f.y,f.k,f.a,f.fx,f.fy); return false; } f.ax=q.x; f.ay=q.y; f.way=A.t.slice(1).filter((v,i,l)=>i%3===2||i===l.length-1).map(i=>[i%N+.5,(i/N|0)+.5]); f.w=0; } }
       // how far is everyone from his place? wait for them, but not for ever
       let lag=0, far=0; for (const u of us) { const e=hypot(u.x-u.vx,u.y-u.vy); lag+=e; if (e>1.7) far++; } lag/=us.length; const ready=lag<1.05&&far<=us.length*.15; if (ready) f.w=0; else f.w+=2; const go=ready||f.w>70?1:f.w<16&&f.go?.45:0; f.go=go>0?1:0;
-      let left=f.sp*go*2/TPS; while (left>0&&f.way.length) { const [a,b]=f.way[0], d=hypot(a-f.ax,b-f.ay); if (d<=left) { f.ax=a; f.ay=b; left-=d; f.way.shift(); } else { f.ax+=(a-f.ax)/d*left; f.ay+=(b-f.ay)/d*left; left=0; } }
+      f.rd=s.paths?this.way((f.ay|0)*N+(f.ax|0)):0; let left=f.sp*(f.rd?PACE.troops[f.rd]:1)*go*2/TPS; while (left>0&&f.way.length) { const [a,b]=f.way[0], d=hypot(a-f.ax,b-f.ay); if (d<=left) { f.ax=a; f.ay=b; left-=d; f.way.shift(); } else { f.ax+=(a-f.ax)/d*left; f.ay+=(b-f.ay)/d*left; left=0; } }
       if (go) { const [a,b]=this.ahead(f,2.5); if (a*f.dx+b*f.dy<-.9) { const t=f.dx; f.dx=-f.dy; f.dy=t; } f.dx+=(a-f.dx)*.13; f.dy+=(b-f.dy)*.13; const l=hypot(f.dx,f.dy)||1; f.dx/=l; f.dy/=l; }
       let rest=0,x=f.ax,y=f.ay; for (const [a,b] of f.way) { rest+=hypot(a-x,b-y); x=a; y=b; if (rest>3) break; } if (rest<1.2) { this.march(f.p,us,f.x,f.y,f.k,f.a,f.fx===undefined||f.fx===null?f.dx:f.fx,f.fx===undefined||f.fx===null?f.dy:f.fy); return false; }
       if (f.t%4===0||!go) this.dress(f,us,go?f.sp*.3:0); return true; }); }
   /* one soldier keeping his place in the marching formation */
   keep(u,f) { const dx=u.vx-u.x, dy=u.vy-u.y, d=hypot(dx,dy), D=this.dom(u); if (u.path||u.need) { if ((this.s.tick+u.id)%8===0&&(d<.6||this.lineOk(u.p,u.x,u.y,u.vx,u.vy,D))) { u.path=null; u.need=null; } else { if (this.walk(u)&&!u.need) u.path=null; return; } }
     if (d<.05) return; if (d>.7&&(this.s.tick+u.id)%6===0&&!this.lineOk(u.p,u.x,u.y,u.vx,u.vy,D)) { this.go(u,u.vx|0,u.vy|0,u.vx|0,u.vy|0,0); return; }
-    const v=Math.min(d,Math.min(this.speed(u),f.sp*clamp(.55+d*1.1,.4,2.2))/TPS); if (this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)) { if (d>.12) u.act=1; if (Math.abs(dx)>.02) u.f=dx>0?1:-1; } else if (d>.4) this.go(u,u.vx|0,u.vy|0,u.vx|0,u.vy|0,0); }
+    const v=Math.min(d,Math.min(this.speed(u),f.sp*(f.rd?PACE.troops[f.rd]:1)*clamp(.55+d*1.1,.4,2.2))/TPS); if (this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)) { if (d>.12) u.act=1; if (Math.abs(dx)>.02) u.f=dx>0?1:-1; } else if (d>.4) this.go(u,u.vx|0,u.vy|0,u.vx|0,u.vy|0,0); }
   clear(u) { if (u.o==='gather' && u.tg) { const f=this.m.get(u.tg); if (f && f.wk===u.id) f.wk=0; }
     u.o='idle'; u.tg=0; u.tr=-1; u.path=null; u.need=null; u.ph=0; u.act=0; u.stuck=0; u.try=0; u.sp=0; u.bl=0; u.hx=u.x; u.hy=u.y; }
   go(u,x0,y0,x1,y1,r) { u.need=[x0,y0,x1,y1,r]; u.path=null; }
@@ -478,25 +491,24 @@ class World {
     /* is the goal shut in, say by walls? a small flood from there tells at once, instead of a long search from here */
     if (dom!==1&&hypot(sx-(x0+x1)/2,sy-(y0+y1)/2)>9) { stamp++; const q=[]; let hit=false; for (let y=Math.max(0,y0-r);y<=Math.min(N-1,y1+r);y++) for (let x=Math.max(0,x0-r);x<=Math.min(N-1,x1+r);x++) { const i=y*N+x; if (this.pass(p,i,dom)) { ST[i]=stamp; q.push(i); } } for (let h=0;h<q.length&&!hit&&q.length<3500;h++) { const c=q[h], cx=c%N, cy=c/N|0; for (let k=0;k<4;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (ST[i]===stamp||!this.pass(p,i,dom)) continue; if (i===s0) { hit=true; break; } ST[i]=stamp; q.push(i); } } if (!hit&&q.length<3500) lim=2600; }
     stamp++; heapI.length=heapF.length=0;
-    const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r), h=a>b?a*10+b*4:b*10+a*4; return h>300?h*1.3-90:h; };   // far off, a good route quickly beats the perfect one slowly
+    const rd=dom!==2&&this.s.paths?1:0, hs=rd?.74:1; const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r), h=a>b?a*10+b*4:b*10+a*4; return (h>300?h*1.3-90:h)*hs; };   // far off, a good route quickly beats the perfect one slowly
     ST[s0]=stamp; G[s0]=0; FR[s0]=-1; let best=s0,bh=H(sx|0,sy|0); hpush(s0,bh); let ok=bh===0&&!(dry&&te[s0]===1), it=0;
     while (heapI.length && !ok && it++<lim) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
       if (h<bh||(h===0&&dry)) { if (h<bh||te[c]!==1) { bh=h; best=c; } if (h===0&&!(dry&&te[c]===1)) { ok=true; best=c; break; } }
       for (let k=0;k<8;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (CL[i]===stamp||!this.pass(p,i,dom)) continue;
-        if (k>3 && (!this.pass(p,cy*N+x,dom)||!this.pass(p,y*N+cx,dom))) continue; let g=G[c]+(k>3?14:10); if (dom===1) { const w=te[i]===1; if (w) g+=6; if (w!==(te[c]===1)) g+=45; }
+        if (k>3 && (!this.pass(p,cy*N+x,dom)||!this.pass(p,y*N+cx,dom))) continue; let g=k>3?14:10; if (rd) { const w=this.way(i); if (w) g*=w>1?.68:.78; } g+=G[c]; if (dom===1) { const w=te[i]===1; if (w) g+=6; if (w!==(te[c]===1)) g+=45; }
         if (ST[i]!==stamp||g<G[i]) { ST[i]=stamp; G[i]=g; FR[i]=c; hpush(i,g+H(x,y)); } } }
     const t=[]; for (let c=best;c!==-1;c=FR[c]) t.push(c); t.reverse(); return {ok:ok&&!cut,t,it}; }
   lineOk(p,ax,ay,bx,by,dom) { const te=this.s.terr, w0=te[(ay|0)*N+(ax|0)]===1; const d=hypot(bx-ax,by-ay), n=Math.ceil(d*4)||1; for (let i=0;i<=n;i++) { const x=ax+(bx-ax)*i/n, y=ay+(by-ay)*i/n;
       for (const e of [-.28,.28]) for (const g of [-.28,.28]) { const k=((y+e)|0)*N+((x+g)|0); if (!this.pass(p,k,dom)||(dom===1&&(te[k]===1)!==w0)) return false; } } return true; }
   plan(u) { this.hv=this.heavy(u); const [x0,y0,x1,y1,r]=u.need; u.need=null; const D=this.dom(u), a=this.astar(u.p,u.x,u.y,x0,y0,x1,y1,r,D,D===1&&!(u.o==='move'&&this.s.terr[y0*N+x0]===1)); this.cost=a.it; u.ok=a.ok?1:0;
     const pts=a.t.slice(1).map(i=>[i%N+.5,(i/N|0)+.5]); if (a.ok&&(u.o==='move'||u.o==='amove')&&!u.tg) { if (pts.length) pts[pts.length-1]=[u.tx,u.ty]; else pts.push([u.tx,u.ty]); } else if (a.ok&&!pts.length&&r===1&&u.o!=='gather') pts.push([(u.x|0)+.5,(u.y|0)+.5]);
-    const out=[]; let x=u.x,y=u.y,i=0; while (i<pts.length) { let j=i; while (j+1<pts.length&&j-i<14&&this.lineOk(u.p,x,y,pts[j+1][0],pts[j+1][1],D)) j++; out.push(pts[j]); [x,y]=pts[j]; i=j+1; }
-    u.path=out; u.stuck=0; }
-  speed(u) { return this.pace(u)*(u.slw>0?.65:1)*(u.hs>0?1.5:1)*(u.o==='flee'?1.15:1)*(u.ex>=100?.88:1)*(u.su>=100?.88:1)*(U[u.type].cls==='siege'?1+this.md(u.p,'wheel'):U[u.type].cls==='cav'?1+this.md(u.p,'ride'):mil(u)&&U[u.type].cls!=='ship'?1+this.md(u.p,'march'):1); }
+    u.path=this.ease(u.p,u.x,u.y,pts,D); u.stuck=0; }
+  speed(u) { return this.pace(u)*this.stride(u)*(u.slw>0?.65:1)*(u.hs>0?1.5:1)*(u.o==='flee'?1.15:1)*(u.ex>=100?.88:1)*(u.su>=100?.88:1)*(U[u.type].cls==='siege'?1+this.md(u.p,'wheel'):U[u.type].cls==='cav'?1+this.md(u.p,'ride'):mil(u)&&U[u.type].cls!=='ship'?1+this.md(u.p,'march'):1); }
   pace(u) { const w=this.s.occ[(u.y|0)*N+(u.x|0)], b=w&&!u.on&&this.m.get(w); return this.pace0(u)*(b&&b.br>this.s.tick&&!B[b.type].flat?.5:1)*(ship(u)?this.sky().sail:this.sky().move*this.mire(u,b)); }
   /* rain turns open ground to mud, and deep snow drags at hooves and wheels */
-  mire(u,b) { const k=this.sky(), c=U[u.type].cls; if (k.on!==1||(c!=='cav'&&c!=='siege')||k.force<.3||b||this.s.terr[(u.y|0)*N+(u.x|0)]!==0) return 1; const w=k.weather; return w==='rain'||w==='storm'?(c==='cav'?.75:.8):w==='snow'?.88:1; }
-  pace0(u) { const D=U[u.type], up=this.s.players[u.p].up; if (this.wet(u)) return 1.9; const v=D.speed*(D.cls==='cav'?(1+.1*up.shoes)*(pk(this.s.players[u.p]).ride||1):D.cls==='inf'&&mil(u)?pk(this.s.players[u.p]).march||1:u.type==='villager'?1+.08*up.carts:1); return u.sp&&u.sp<v&&!u.tg?u.sp:v; }
+  mire(u,b) { const k=this.sky(), c=U[u.type].cls; if (k.on!==1||(c!=='cav'&&c!=='siege')||k.force<.3||b||this.onway(u)||this.s.terr[(u.y|0)*N+(u.x|0)]!==0) return 1; const w=k.weather; return w==='rain'||w==='storm'?(c==='cav'?.75:.8):w==='snow'?.88:1; }
+  pace0(u) { const D=U[u.type], up=this.s.players[u.p].up; if (this.wet(u)) return 1.9; const v=D.speed*(mil(u)&&D.cls!=='beast'&&D.cls!=='ship'||D.cls==='siege'?PACE.off:1)*(D.cls==='cav'?(1+.1*up.shoes)*(pk(this.s.players[u.p]).ride||1):D.cls==='inf'&&mil(u)?pk(this.s.players[u.p]).march||1:u.type==='villager'?1+.08*up.carts:1); return u.sp&&u.sp<v&&!u.tg?u.sp:v; }
   bag(u) { return CARRY+3*this.s.players[u.p].up.carts; }
   /* move along path; true when finished */
   walk(u) { if (u.need) return false; if (!u.path||!u.path.length) return true; let left=this.speed(u)/TPS; u.act=1;
@@ -660,7 +672,7 @@ class World {
     case 'man': { const b=this.m.get(u.tg); if (!this.tall(b)||b.man!==u.id) { this.clear(u); return; } if (this.dB(u.x,u.y,b)<=.85) { u.path=null; u.need=null; u.act=1; u.f=b.x+.5>u.x?1:-1; if (++u.cl>=18) { const x=u.x, y=u.y; this.clear(u); u.ux=x; u.uy=y; u.on=b.id; u.x=b.x+.5; u.y=b.y+.5; } return; } if (this.walk(u)&&!u.need) { u.try=(u.try||0)+1; if (u.try>4) this.clear(u); else this.goB(u,b); } return; }
     case 'build': { const b=this.m.get(u.tg), d=b&&B[b.type]; if (!b||b.hp<=0||(b.done&&b.hp>=d.hp)) { this.after(u,b); return; }
       if (this.dB(u.x,u.y,b)<=.85) { u.path=null; u.need=null; u.act=3; u.f=b.x+b.w/2>u.x?1:-1; const inc=(1+this.md(u.p,'build'))/(d.time*TPS);
-        if (!b.done) { b.pr+=inc; b.hp=Math.min(d.hp,b.hp+d.hp*.9*inc); if (b.pr>=1) { b.pr=1; b.done=true; if (B[b.type].span) this.span(b,1); this.ev.push({k:'done',id:b.id,p:b.p,type:b.type}); this.after(u,b); } } else b.hp=Math.min(d.hp,b.hp+d.hp*inc*.6); return; }
+        if (!b.done) { b.pr+=inc; b.hp=Math.min(d.hp,b.hp+d.hp*.9*inc); if (b.pr>=1) { b.pr=1; b.done=true; if (B[b.type].span) this.span(b,1); if (B[b.type].road) this.lay(b); this.ev.push({k:'done',id:b.id,p:b.p,type:b.type}); this.after(u,b); } } else b.hp=Math.min(d.hp,b.hp+d.hp*inc*.6); return; }
       if (this.walk(u)&&!u.need) { u.try=(u.try||0)+1; if (u.try>4) { const lk=u.lk, f=this.near(u.p,u.x,u.y,q=>!q.done&&q.id>b.id,9); this.clear(u); u.lk=lk; if (f) { u.o='build'; u.tg=f.id; this.goB(u,f); } } else this.goB(u,b); } return; } } }
   after(u,b) { const lk=u.lk, ty=b&&b.type; this.clear(u); if (u.type!=='villager') return;
     const f=this.near(u.p,u.x,u.y,q=>!q.done,9); if (f) { u.o='build'; u.tg=f.id; this.goB(u,f); return; }
@@ -713,7 +725,7 @@ class World {
   think(p) {
     const s=this.s, P=s.players[p], A=P.ai, D=DIFF[A.d], sec=s.tick/TPS; const mine=s.blds.filter(b=>b.p===p), town=mine.find(b=>b.type==='town'&&b.done); if (!town) return;
     const tx=town.x+1.5, ty=town.y+1.5, ix=tx<N/2?1:-1, iy=ty<N/2?1:-1, V=[], M=[], S=[], F=[], TR=[], KING=[], Z=this.zones(), hz=Z.land[(town.y+1)*N+town.x+1]; const Q=[]; this.hv=false; for (const u of s.units) if (u.p===p) (s.vip&&U[u.type].hero?KING:u.type==='cart'?[]:u.type==='fisher'?F:u.type==='transport'?TR:!mil(u)?V:ship(u)?S:u.on||u.o==='man'?Q:M).push(u);
-    const cnt={}, open=mine.filter(b=>!b.done&&!B[b.type].wall); for (const b of mine) cnt[b.type]=(cnt[b.type]||0)+1; const av=P.res.slice();
+    const cnt={}, open=mine.filter(b=>!b.done&&!B[b.type].wall&&!B[b.type].road); for (const b of mine) cnt[b.type]=(cnt[b.type]||0)+1; const av=P.res.slice();
     const want=c=>{ const ok=c.every((v,i)=>!v||av[i]>=v); for (let i=0;i<4;i++) av[i]-=c[i]; return ok; };
     const cmd=c=>{ c.p=p; return this.apply(c); }; const lost=A.hd&&!mine.some(b=>b.type==='dock')&&A.d!=='peaceful'; { const d=mine.find(b=>b.type==='dock'); if (d) A.at=[d.x,d.y]; else if (A.at) { (A.sunk=A.sunk||[]).push(A.at); if (A.sunk.length>4) A.sunk.shift(); A.at=0; A.noDock=s.tick+500; } } if (lost) want(B.dock.cost);   // a sunk harbour comes before anything else
     const train=(b,k)=>{ const it=this.item(p,k); if (!it||!it.ok) return false; if (want(it.cost)) return cmd({t:'train',id:b.id,u:k}); return false; };
@@ -748,6 +760,7 @@ class World {
     const enemyT=s.blds.filter(b=>b.type==='town'&&this.foe(b.p,p)), sameL=enemyT.filter(b=>Z.land[(b.y+1)*N+b.x+1]===hz);
     if (sameL.length&&s.tick>(A.ck||0)) { A.ck=s.tick+900; const g=ty+(ty<N/2?3:-3)|0; A.blk=sameL.every(b=>!this.astar(p,tx,g,b.x,b.y,b.x+2,b.y+2,1,0).ok)?1:0; }   // the same land, but is there a way through?
     const apart=!sameL.length||!!A.blk;
+    if (P.age>=1&&!foe&&P.res[WOOD]>(D.soft?320:240)&&V.length>9&&s.tick>(A.rt||0)) this.link(p,A,V,mine,town,cmd);
     if (apart&&!D.soft0) this.span2(p,A,D,Z,hz,tx,ty,V,cmd,sec);
     { const far=s.map==='islands'?24:Math.round(24+N*.17), isle=apart, docks=mine.filter(b=>b.type==='dock'), dk=docks.find(b=>b.done); if (dk) A.hd=1; if (lost) av[WOOD]+=B.dock.cost[1]; if (!docks.length&&!(A.noDock>s.tick)&&(V.length>=(isle?8:13)&&(isle||cnt.barracks)&&A.d!=='beginner'||isle&&V.length>=7)) { if (P.res[WOOD]>=B.dock.cost[1]) { const had=av[WOOD]>=B.dock.cost[1]&&open.length<=2; if (!place('dock',tx,ty,4,far,0)&&had) A.noDock=s.tick+(isle?400:6000); } else want(B.dock.cost); }
       if (dk&&dk.q.length<2) { const wantT=apart&&sec>D.first*.6&&M.length>=Math.min(5,A.wave)?Math.min(4,Math.ceil(Math.min(M.length,46)/12)):0; const fish=this.findRes(5,dk.rx,dk.ry,16,p,2)>=0, most=Math.min(isle?7:5,Math.round(D.vills/5)); if (TR.length+dk.q.filter(k=>k==='transport').length<wantT&&F.length>1) train(dk,'transport'); else if (fish&&F.length+dk.q.length<most) train(dk,'fisher'); else { let foeShips=0; for (const e of s.units) if (this.foe(e.p,p)&&ship(e)&&mil(e)) foeShips++; const cap=(D.soft?1:2)+P.age*(isle?2:1)+Math.min(5,foeShips); if (P.age>=1&&M.length>(isle?3:8)&&S.length<cap) { const o=['galley','fireship','siegeship'].filter(k=>this.item(p,k).ok&&(k!=='fireship'||foeShips)); if (o.length) train(dk,o[this.rnd()*o.length|0]); } else if (F.length>2&&this.item(p,'nets').ok) train(dk,'nets'); else if (S.length>2&&this.item(p,'hulls').ok) train(dk,'hulls'); } }
@@ -796,7 +809,7 @@ class World {
     if (!foe&&!A.att&&M.length>7&&s.tick%100<D.every) for (let q=0;q<s.players.length;q++) { const F=s.players[q]; if (q===p||F.dead||F.wild||F.team!==P.team||!F.hitT||s.tick-F.hitT>200) continue; const e=s.units.find(e=>this.foe(e.p,p)&&mil(e)&&hypot(e.x-F.hitX,e.y-F.hitY)<10); if (e) { const ids=M.filter(u=>u.o==='idle').map(u=>u.id); if (ids.length>4) cmd({t:'move',ids,x:e.x,y:e.y,a:1}); break; } }
     if (A.att) A.last=sec; if (s.vip&&KING.length) { const c=mine.find(b=>b.type==='castle'&&b.done&&this.room(b)>0)||town; if (this.room(c)>1) cmd({t:'enter',ids:KING.map(u=>u.id),id:c.id}); }
     if (!s.surv&&!A.att&&!foe&&sec>D.first*(.68+Math.min(N,300)/330)&&(M.length>=A.wave||(M.filter(u=>!U[u.type].heal).length>=6&&sec-(A.last||D.first*(.68+Math.min(N,300)/330))>240))) { A.att=1; A.start=M.length; A.go=1; }
-    if (A.att&&!A.rest) { const zone=u=>Z.land[(u.y|0)*N+(u.x|0)], G=new Map(), foes=s.blds.filter(b=>this.foe(b.p,p)&&!B[b.type].wall&&!B[b.type].camp&&!B[b.type].span&&b.type!=='farm'); for (const u of M) { const z=zone(u); if (!G.has(z)) G.set(z,[]); G.get(z).push(u); }
+    if (A.att&&!A.rest) { const zone=u=>Z.land[(u.y|0)*N+(u.x|0)], G=new Map(), foes=s.blds.filter(b=>this.foe(b.p,p)&&!B[b.type].wall&&!B[b.type].camp&&!B[b.type].line&&b.type!=='farm'); for (const u of M) { const z=zone(u); if (!G.has(z)) G.set(z,[]); G.get(z).push(u); }
       const zb=b=>{ const c=Z.land[(b.y+(b.w>>1))*N+b.x+(b.w>>1)]; if (c) return c; for (let j=-1;j<=b.w;j++) for (let i=-1;i<=b.w;i++) { const k=(b.y+j)*N+b.x+i; if (Z.land[k]) return Z.land[k]; } return 0; }; const pick=(x,y,ok)=>{ let t=null,bd=1e9; for (const b of foes) if (!ok||ok(b)) { const d=hypot(b.x-x,b.y-y)-(b.type==='town'?6:0); if (d<bd) { bd=d; t=b; } } return t; }, mid=L=>{ let x=0,y=0; for (const u of L) { x+=u.x/L.length; y+=u.y/L.length; } return [x,y]; }, aboard=TR.reduce((n,t)=>n+(t.cg?t.cg.length:0),0);
       if (M.length+aboard<A.start*.3||!foes.length) { A.att=0; A.wave=Math.min(D.army-5,A.wave+D.grow); cmd({t:'move',ids:M.map(u=>u.id),x:tx+ix*4,y:ty+iy*4}); }
       else { for (const [z,L] of G) { const [cx,cy]=mid(L), t=A.blk&&z===hz&&hypot(cx-tx,cy-ty)<45?null:pick(cx,cy,b=>zb(b)===z), I=L.filter(u=>u.o==='idle'&&!u.fg); if (t) { if (!I.length) continue; const c={t:'move',ids:I.map(u=>u.id),x:t.x+t.w/2,y:t.y+t.w+.6,a:1}; if (D.form&&A.go) c.f=D.form; A.go=0; cmd(c); } else if (I.length>2||z===hz) { const free=TR.filter(q=>q.o==='idle'&&this.room(q)>1); if (free.length&&I.length) cmd({t:'board',ids:I.map(u=>u.id),id:free.length===1?free[0].id:undefined}); } }
@@ -804,6 +817,9 @@ class World {
         const I=S.filter(u=>u.o==='idle'); if (I.length&&!full.length) { const [cx,cy]=mid(I), t=pick(cx,cy); if (t) cmd({t:'move',ids:I.map(u=>u.id),x:t.x+t.w/2,y:t.y+t.w+.6,a:1}); } } }
     else if (!foe&&!A.rest) { const gx=tx+ix*5, gy=ty+iy*5, ids=M.filter(u=>u.o==='idle'&&hypot(u.x-gx,u.y-gy)>7).map(u=>u.id); if (ids.length) cmd({t:'move',ids,x:gx,y:gy}); }
   }
+  /* a computer player joins its town center to its other buildings and gates, one path at a time */
+  link(p,A,V,mine,town,cmd) { const s=this.s, P=s.players[p]; A.rt=s.tick+900; if (mine.some(b=>B[b.type].road)) return; A.rd=A.rd||[]; const T=mine.filter(b=>b.done&&['barracks','range','stable','castle','workshop','market','gate','store'].includes(b.type)&&!A.rd.includes(b.id)&&hypot(b.x-town.x,b.y-town.y)<26).sort((a,b)=>(a.type==='store')-(b.type==='store')||a.id-b.id); if (!T.length) return; const b=T[0]; A.rd.push(b.id); this.hv=false;
+    const r=this.astar(p,clamp(town.rx,1,N-2),clamp(town.ry,1,N-2),b.x,b.y,b.x+b.w-1,b.y+b.w-1,1,0); if (!r.ok) return; const k=P.age>=2&&P.res[STONE]>650?'road':'path', L=r.t.filter(i=>this.canPlace(k,i%N,i/N|0)).slice(0,40); if (L.length<3) return; const x=L[0]%N, y=L[0]/N|0, W=V.filter(u=>u.o!=='build').sort((a,c)=>hypot(a.x-x,a.y-y)-hypot(c.x-x,c.y-y)||a.id-c.id).slice(0,2).map(u=>u.id); if (W.length) cmd({t:'wall',b:k,ids:W,tiles:L}); }
   /* a computer player looks for the narrowest water between its land and the rest, and bridges it */
   span2(p,A,D,Z,hz,tx,ty,V,cmd,sec) { const s=this.s, P=s.players[p]; if (A.d==='peaceful'||sec<D.first*.45||s.tick<(A.br||0)||P.res[WOOD]<170||V.length<8) return; A.br=s.tick+700; if (s.blds.some(b=>b.p===p&&B[b.type].span&&!b.done)) return; let best=null,bv=1e9; const C=[], foes=s.blds.filter(b=>b.type==='town'&&this.foe(b.p,p)), R=Math.min(110,N*.34), most=Math.min(20,Math.floor(P.res[WOOD]/16)-1);
     for (let y=Math.max(3,ty-R|0);y<Math.min(N-4,ty+R);y++) for (let x=Math.max(3,tx-R|0);x<Math.min(N-4,tx+R);x++) { const i=y*N+x; if (Z.land[i]!==hz||s.terr[i]!==0||s.occ[i]||s.res[i]) continue; for (let k=0;k<4;k++) { const dx=DX[k],dy=DY[k], sx=dy?1:0, sy=dx?1:0; if (s.terr[(y+dy)*N+x+dx]!==1) continue; let n=0,a=x+dx,b=y+dy,ok=true; while (n<=most&&a>2&&b>2&&a<N-3&&b<N-3&&s.terr[b*N+a]===1) { if (s.terr[(b+sy)*N+a+sx]!==1&&n>0&&s.terr[(b+sy)*N+a+sx]!==0) ok=false; n++; a+=dx; b+=dy; } if (!ok||n>most||n<2) continue; const e=b*N+a, z=Z.land[e]; if (!z||(z===hz&&!A.blk)||s.terr[e]!==0||s.res[e]||s.occ[e]||Z.size[z]<200) continue; let fd=1e9, same=false; for (const f of foes) { fd=Math.min(fd,hypot(f.x-a,f.y-b)); if (Z.land[(f.y+1)*N+f.x+1]===z) same=true; } const v=n*4+hypot(x-tx,y-ty)*.3+fd*.35-(same?45:0); if (v<bv+25) { C.push([v,x,y,dx,dy,sx,sy,n,a,b,z]); if (v<bv) bv=v; } } }
@@ -818,7 +834,7 @@ class World {
 const ring = R => { for (;;) { const x=R()*2-1, y=R()*2-1, l=hypot(x,y); if (l>.1&&l<=1) return [x/l,y/l]; } };
 function gen(seed, cfg, tries=0) {
   N=SIZES[has(SIZES,cfg.size)?cfg.size:'small']; const map=has(MAPS,cfg.map)?cfg.map:'mixed', NN=N*N, zero=()=>new Array(NN).fill(0);
-  const s={v:4,N,seed,vip:cfg.vip&&!cfg.surv?1:0,map,rng:seed|0,tick:0,next:1,over:0,winner:-1,price:[100,100,100],terr:zero(),res:zero(),amt:zero(),occ:zero(),units:[],blds:[],shots:[],sky:cfg.sky===2?2:cfg.sky?1:0,surv:cfg.surv?{n:0,max:[10,20].includes(cfg.surv.waves)?cfg.surv.waves:0,d:has(SURV,cfg.surv.diff)?cfg.surv.diff:'medium',next:SURV[has(SURV,cfg.surv.diff)?cfg.surv.diff:'medium'][0]*TPS,paid:0}:null,
+  const s={v:4,N,seed,vip:cfg.vip&&!cfg.surv?1:0,map,rng:seed|0,tick:0,next:1,over:0,winner:-1,price:[100,100,100],terr:zero(),road:zero(),res:zero(),amt:zero(),occ:zero(),units:[],blds:[],shots:[],sky:cfg.sky===2?2:cfg.sky?1:0,surv:cfg.surv?{n:0,max:[10,20].includes(cfg.surv.waves)?cfg.surv.waves:0,d:has(SURV,cfg.surv.diff)?cfg.surv.diff:'medium',next:SURV[has(SURV,cfg.surv.diff)?cfg.surv.diff:'medium'][0]*TPS,paid:0}:null,
     players:cfg.players.map((q,p)=>({nm:String(q.nm||(q.ai?'Rival':'Player')).slice(0,16),kd:has(KD,q.kd)?q.kd:'harrow',alt:q.alt?1:0,bn:q.bn|0,team:q.team===undefined?p:q.team|0,res:cfg.surv?[300,300,250,100]:[200,200,100,60],horde:q.horde?1:0,wild:q.wild?1:0,empty:q.empty?1:0,age:0,pop:0,cap:0,dead:q.empty?1:0,got:[0,0,0,0],up:noUps(),busy:{},hitT:0,hitX:0,hitY:0,st:{kills:0,lost:0,razed:0,got:0,made:0},ai:has(DIFF,q.ai)?{d:q.ai,att:0,wave:DIFF[q.ai].wave,start:0}:null}))};
   const R=World.prototype.rnd.bind({s}), AMT=[0,90,170,450,350,280], [pM,pL,pF,rivers,rich]=LAND[map], area=N*N/4096, count=Math.max(2,cfg.players.filter(q=>!q.horde&&!q.wild&&!q.empty).length), homes=[];
   // settlements go anywhere, as long as they keep their distance; the demand eases only if the map is too tight
@@ -896,9 +912,9 @@ function gen(seed, cfg, tries=0) {
 }
 /* maps are mostly long stretches of the same thing: store them as runs to keep saves and network messages small */
 const runs = a => { const o=[]; for (let i=0;i<a.length;) { let j=i+1; while (j<a.length&&a[j]===a[i]) j++; o.push(a[i],j-i); i=j; } return o; }, unrun = o => { const a=[]; for (let i=0;i<o.length;i+=2) for (let k=0;k<o[i+1];k++) a.push(o[i]); return a; };
-const LONG = ['terr','res','amt','occ'];
-const pack = s => { const o={...s,packed:1}; for (const k of LONG) o[k]=runs(s[k]); return o; };
-const unpack = s => { if (!s.packed) return s; const o={...s}; delete o.packed; for (const k of LONG) o[k]=unrun(s[k]); return o; };
+const LONG = ['terr','res','amt','occ','road'];
+const pack = s => { const o={...s,packed:1}; for (const k of LONG) if (s[k]) o[k]=runs(s[k]); return o; };
+const unpack = s => { if (!s.packed) return s; const o={...s}; delete o.packed; for (const k of LONG) if (s[k]) o[k]=unrun(s[k]); return o; };
 /* checks an order that came over the network; returns a safe copy or null */
 function clean(c, p) {
   if (!c||typeof c!=='object') return null; const o={p}, num=v=>typeof v==='number'&&isFinite(v), int=v=>Number.isInteger(v)&&v>=0&&v<1e7;
@@ -914,6 +930,6 @@ function clean(c, p) {
 }
 const badge=(g,x,y,r,k,ex,clock)=>{ const c=['#4a9be8','#8fd8ff','#ff9a3c'][k-1], full=ex>=100; g.save(); g.lineWidth=2; g.fillStyle='#fbf6ea'; g.strokeStyle=full&&clock%1<.5?'#e0433c':'#2b2420'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.save(); g.clip(); g.fillStyle=full?'#ff8f84':c; const h=2*r*Math.min(1,ex/100); g.globalAlpha=.75; g.fillRect(x-r,y+r-h,2*r,h); g.restore(); g.stroke(); g.strokeStyle=g.fillStyle='#2b2420'; g.lineWidth=1.5; const q=r*.55; g.beginPath(); if (k===1) { g.moveTo(x,y-q*1.1); g.quadraticCurveTo(x+q*1.1,y+q*.3,x,y+q); g.quadraticCurveTo(x-q*1.1,y+q*.3,x,y-q*1.1); g.fill(); } else if (k===2) { for (const [a,b] of [[1,0],[.5,.87],[-.5,.87]]) { g.moveTo(x-a*q,y-b*q); g.lineTo(x+a*q,y+b*q); } g.stroke(); } else { g.arc(x,y,q*.5,0,7); g.fill(); for (let i=0;i<8;i++) { const a=i*.785; g.moveTo(x+Math.cos(a)*q*.75,y+Math.sin(a)*q*.75); g.lineTo(x+Math.cos(a)*q*1.15,y+Math.sin(a)*q*1.15); } g.stroke(); } g.restore(); };
 const pk=P=>P.alt?{}:KD[P.kd];
-const api={ED,EDK,ALT,SHOP,STANCE,STANCED,WALLM,badge,CAMP,HARM,DAY,SEASON,SPELL,POWER,HERO,RANKS,SURV,pack,unpack,DT,AT,MULT,matOf,FORMS,isBow,mil,ship,World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
+const api={PACE,ED,EDK,ALT,SHOP,STANCE,STANCED,WALLM,badge,CAMP,HARM,DAY,SEASON,SPELL,POWER,HERO,RANKS,SURV,pack,unpack,DT,AT,MULT,matOf,FORMS,isBow,mil,ship,World,KD,MAPS,SIZES,MAXN,get N(){return N;},clean,U,B,X,AGES,DIFF,TPS,POPMAX,RES_OF};
 if (typeof module!=='undefined'&&module.exports) module.exports=api; else root.Sim=api;
 })(typeof self!=='undefined'?self:this);
