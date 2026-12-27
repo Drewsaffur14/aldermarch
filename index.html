@@ -36,7 +36,7 @@ canvas{display:block}
 @media(max-width:560px){#toast{top:226px!important}}
 @media(max-height:620px){#hud:has(#panel:not([hidden])) #tip{display:none}}
 @media(max-height:460px){#side{flex-direction:row!important}#top .r,#age{font-size:14px!important;padding:2px 6px!important;gap:3px}#top .r b{font-size:14px}#top .r svg{width:16px;height:16px}#top .ib{width:38px!important;flex:none}#top{gap:4px!important}#toast{top:104px!important}#groups{max-height:124px;overflow-y:auto;width:100px}#groups button{width:42px;height:34px}#side button{width:44px!important;height:42px!important}#side button canvas{width:30px;height:30px}#panel{padding-top:4px!important}#por{width:34px!important;height:34px!important}#tabs button{min-height:30px!important}.act{min-height:64px!important;font-size:12px}.act canvas{width:28px!important;height:28px!important}#acts{padding-top:4px!important}}
-@media(pointer:fine){#acts{scrollbar-width:thin}}</style></head>
+@media(pointer:fine){#acts{scrollbar-width:thin}}</style><style>#sky.warn{background:#e0433c;color:#fff}#sky{max-width:min(70vw,340px);text-align:left}</style></head>
 <body>
 <canvas id="map" aria-label="Battlefield"></canvas><canvas id="over" aria-hidden="true"></canvas>
 
@@ -218,20 +218,21 @@ canvas{display:block}
 <li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies.</li>
 <li><b>Hunting:</b> send villagers after deer for quick food. Boars hold more but fight back, and wolves hunt you.</li>
 <li><b>Bridges:</b> with villagers selected, drag a bridge from one bank to the other. Anyone can cross it, so guard it or knock it down.</li>
-<li><b>Seasons:</b> farms give most in autumn and least in winter. Night and fog shorten sight, rain puts out fires. Tap the season above the small map for details.</li>
+<li><b>Seasons and weather:</b> farms give most in autumn and least in winter. Night and fog shorten sight. Tap the season above the small map to see what is happening and who is suffering.</li>
+<li><b>Shelter:</b> people left out in rain, storms, snow or a heat wave slowly lose health and fight worse. They stop short of dying, but they are easy to beat. A <b>campfire</b> keeps them warm in snow and on winter nights, and heals them. A <b>camp canopy</b> keeps them dry and shaded, and keeps a fire burning in the rain. Villagers and soldiers can both build them. Town centers, houses, storehouses and other buildings shelter people close by, and storms wear down ships far from shore. Choose Mild for weather that harms nobody.</li>
 <li><b>Control groups:</b> press Shift and a number to save the selected units, and the number to pick them again. Twice jumps to them. On touch, use the + button; hold a group to change or clear it.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="three.min.js?v=1798340897"></script>
-<script src="sim.js?v=1798340897"></script>
-<script src="art.js?v=1798340897"></script>
-<script src="models.js?v=1798340897"></script>
-<script src="view3d.js?v=1798340897"></script>
-<script src="sound.js?v=1798340897"></script>
-<script src="net.js?v=1798340897"></script>
-<script src="game.js?v=1798340897"></script>
+<script src="three.min.js?v=1798343926"></script>
+<script src="sim.js?v=1798343926"></script>
+<script src="art.js?v=1798343926"></script>
+<script src="models.js?v=1798343926"></script>
+<script src="view3d.js?v=1798343926"></script>
+<script src="sound.js?v=1798343926"></script>
+<script src="net.js?v=1798343926"></script>
+<script src="game.js?v=1798343926"></script>
 </body>
 </html>
