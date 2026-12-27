@@ -4,7 +4,7 @@
    All state is plain JSON in world.s, so a match can be saved, sent or replayed. */
 (function (root) {
 'use strict';
-const TPS = 20, MAXN = 320, SIZES = {small:96, medium:144, large:192, huge:256, giant:320};
+const TPS = 20, MAXN = 320, SIZES = {tiny:96, small:144, medium:208, large:320};
 let N = 64;                                              // width of the current map; set by the match being run
 const FOOD = 0, WOOD = 1, STONE = 2, GOLD = 3;
 const RES_OF = [-1, WOOD, FOOD, GOLD, STONE, FOOD, FOOD];            // map resource kind -> stockpile
@@ -57,13 +57,20 @@ const U = {
   sundiata:{name:'Sundiata Keita',at:'town',kd:'mali',hero:'cry',age:1,cost:[250,0,0,120],time:35,hp:480,atk:24,arm:4,range:0,cd:1.2,speed:2.1,sight:9,cls:'inf',bonus:{cav:10},pierce:3,desc:'Hero of the Mali Empire. War cry: nearby troops hit 30% harder'},
   saladin:{name:'Saladin',at:'town',kd:'ayyubid',hero:'heal',age:1,cost:[250,0,0,140],time:35,hp:440,atk:23,arm:4,range:0,cd:1.2,speed:3.1,sight:10,cls:'cav',bonus:{cav:6},pierce:3,desc:'Hero of the Ayyubids. Inspire: heals nearby troops and restores their courage'},
   harald:{name:'Harald Hardrada',at:'town',kd:'norway',hero:'cry',age:1,cost:[250,0,0,140],time:35,hp:500,atk:27,arm:3,range:0,cd:1.25,speed:2.1,sight:9,cls:'inf',bonus:{bld:10},pierce:3,desc:'Hero of Norway. War cry: nearby troops hit 30% harder'},
-  deer:      {name:'Deer', at:'none', age:0, cost:[0,0,0,0], time:1, hp:30, atk:0, arm:0, range:0, cd:2, speed:2.5, sight:5, cls:'beast', meat:150, desc:'Send villagers to hunt it for food'},
+  deer:      {name:'Deer', at:'none', age:0, cost:[0,0,0,0], time:1, hp:30, atk:0, arm:0, range:0, cd:2, speed:2.5, sight:5, cls:'beast', shy:1, meat:150, desc:'Send villagers to hunt it for food'},
   boar:      {name:'Wild boar', at:'none', age:0, cost:[0,0,0,0], time:1, hp:95, atk:9, arm:0, range:0, cd:1.4, speed:2.2, sight:5, cls:'beast', meat:280, desc:'Plenty of food, but it fights back. Hunt it with several villagers'},
+  hare:      {name:'Hare', at:'none', age:0, cost:[0,0,0,0], time:1, hp:8, atk:0, arm:0, range:0, cd:2, speed:3.0, sight:5, cls:'beast', shy:1, meat:45, desc:'Quick and small. A little food for one hunter'},
+  goat:      {name:'Wild goat', at:'none', age:0, cost:[0,0,0,0], time:1, hp:36, atk:0, arm:0, range:0, cd:2, speed:2.4, sight:5, cls:'beast', shy:1, meat:130, desc:'Lives near the mountains. Easy food'},
+  elk:       {name:'Elk', at:'none', age:0, cost:[0,0,0,0], time:1, hp:75, atk:0, arm:0, range:0, cd:2, speed:2.6, sight:5, cls:'beast', shy:1, meat:320, desc:'A big animal with a lot of food'},
+  aurochs:   {name:'Aurochs', at:'none', age:0, cost:[0,0,0,0], time:1, hp:190, atk:14, arm:1, range:0, cd:1.6, speed:2.1, sight:5, cls:'beast', meat:520, desc:'A huge wild ox. The most food of all, but it charges when hurt'},
+  bear:      {name:'Bear', at:'none', age:0, cost:[0,0,0,0], time:1, hp:230, atk:19, arm:1, range:0, cd:1.5, speed:2.3, sight:6, cls:'beast', fierce:1, near:4.6, meat:340, desc:'Guards its ground. Come too close and it attacks'},
+  lynx:      {name:'Lynx', at:'none', age:0, cost:[0,0,0,0], time:1, hp:60, atk:12, arm:0, range:0, cd:1, speed:3.1, sight:7, cls:'beast', fierce:1, near:3.8, meat:60, desc:'Waits in the woods and pounces on people who walk past'},
   wolf:      {name:'Wolf', at:'none', age:0, cost:[0,0,0,0], time:1, hp:48, atk:7, arm:0, range:0, cd:1.2, speed:2.6, sight:7, cls:'beast', fierce:1, meat:50, desc:'Hunts in packs and grows bolder at night'},
   warlord:   {name:'Warlord',       at:'none',hero:'cry',    age:3, cost:[0,0,0,0],    time:35, hp:900, atk:30, arm:5, range:0, cd:1.4, speed:1.6, sight:9, cls:'inf', bonus:{bld:25}, pierce:4, desc:'Leader of the horde'},
   ballista:  {name:'Ballista',  at:'workshop',age:2, cost:[0,140,0,80],  time:17, hp:110, atk:30, arm:0, range:7.5,cd:3.2, speed:1.25,sight:9, cls:'siege', bonus:{cav:14,ship:22}, pierce:6, shot:'bolt', desc:'Giant bolts that punch through armour'},
   catapult:  {name:'Catapult',  at:'workshop',age:2, cost:[0,170,0,100], time:20, hp:130, atk:16, arm:0, range:7, cd:4.2, speed:1.1, sight:9, cls:'siege', bonus:{bld:34}, pierce:6, shot:'rock', splash:[1.5,17], desc:'Scatters crowds of enemies'},
   fisher:    {name:'Fishing boat', at:'dock', age:0, cost:[0,55,0,0],    time:10, hp:60,  atk:0,  arm:0, range:0, cd:2,   speed:2.3, sight:6, cls:'ship', desc:'Catches fish and brings them to the dock'},
+  transport: {name:'Transport ship', at:'dock', age:0, cost:[0,80,0,0],   time:14, hp:200, atk:0,  arm:1, range:0, cd:2,   speed:2.3, sight:7, cls:'ship', hold:14, desc:'Carries people across water. Select troops and tap the ship to board, then send the ship to a shore'},
   galley:    {name:'War galley',   at:'dock', age:1, cost:[0,90,0,40],   time:14, hp:150, atk:9,  arm:0, range:6, cd:1.5, speed:2.6, sight:9, cls:'ship', bonus:{ship:4}, pierce:4, desc:'Archers at sea. Harries ships and shores'},
   fireship:  {name:'Fire ship',    at:'dock', age:2, cost:[0,85,0,60],   time:13, hp:140, atk:8,  arm:1, range:1.4,cd:.9, speed:3.0, sight:7, cls:'ship', bonus:{ship:15}, pierce:5, desc:'Rushes in and burns enemy ships'},
   siegeship: {name:'Siege ship',   at:'dock', age:3, cost:[0,210,0,140], time:24, hp:210, atk:18, arm:1, range:8.5,cd:4.6,speed:1.8, sight:10,cls:'ship', bonus:{bld:85}, pierce:6, shot:'rock', splash:[1.3,16], desc:'Pounds coastal towns from the water'},
@@ -76,7 +83,7 @@ const B = {
   house:    {name:'House',        age:0, cost:[0,35,0,0],    time:12, w:2, hp:350,  sight:4, cap:8,  desc:'+8 population'},
   store:    {name:'Storehouse',   age:0, cost:[0,60,0,0],    time:12, w:2, hp:400,  sight:5, drop:1, desc:'Drop-off point, better tools'},
   farm:     {name:'Farm',         age:0, cost:[0,50,0,0],    time:8,  w:2, hp:150,  sight:2, flat:1, desc:'Endless food for one villager'},
-  dock:     {name:'Dock',         age:0, cost:[0,110,0,0],   time:20, w:3, hp:800,  sight:7, drop:1, desc:'Build on a shore. Makes ships and lets troops cross water'},
+  dock:     {name:'Dock',         age:0, cost:[0,110,0,0],   time:20, w:3, hp:800,  sight:7, drop:1, desc:'Build on a shore. Makes fishing boats, transports and warships'},
   barracks: {name:'Barracks',     age:0, cost:[0,120,0,0],   time:24, w:3, hp:900,  sight:5, desc:'Trains infantry'},
   range:    {name:'Archery range',age:1, cost:[0,140,0,0],   time:24, w:3, hp:800,  sight:5, desc:'Trains archers'},
   stable:   {name:'Stable',       age:1, cost:[0,150,0,0],   time:24, w:3, hp:850,  sight:5, desc:'Trains cavalry'},
@@ -109,7 +116,7 @@ const MULT = {
   crush:  {light:0.9,  mail:1.1,  plate:1.35, wood:1.1,  stone:1.1},
   fire:   {light:1.25, mail:1,    plate:0.85, wood:1.6,  stone:0.5}
 };
-{ const dt={slash:'deer boar wolf varangian samurai berserker mamluk joan saladin harald richard villager swordsman greatsword huscarl jarl',pierce:'yeoman chevalier mangudai sofa subutai tomoe sundiata temur isolde rider knight spearman pikeman skirmisher archer crossbow longbow horsearcher lancer ranger ballista galley',crush:'basil maren warlord maceman warden cataphract catapult ram trebuchet siegeship',fire:'fireship'}, at={mail:'varangian samurai sofa subutai tomoe harald sundiata isolde swordsman pikeman crossbow huscarl maceman',plate:'chevalier mamluk richard joan basil saladin jarl maren temur warlord greatsword knight lancer warden cataphract'};
+{ const dt={slash:'deer boar wolf hare goat elk aurochs bear lynx varangian samurai berserker mamluk joan saladin harald richard villager swordsman greatsword huscarl jarl',pierce:'yeoman chevalier mangudai sofa subutai tomoe sundiata temur isolde rider knight spearman pikeman skirmisher archer crossbow longbow horsearcher lancer ranger ballista galley',crush:'basil maren warlord maceman warden cataphract catapult ram trebuchet siegeship',fire:'fireship'}, at={mail:'varangian samurai sofa subutai tomoe harald sundiata isolde swordsman pikeman crossbow huscarl maceman',plate:'chevalier mamluk richard joan basil saladin jarl maren temur warlord greatsword knight lancer warden cataphract'};
   for (const k in U) { U[k].at2=U[k].cls==='siege'||U[k].cls==='ship'?'wood':'light'; } for (const t in dt) for (const k of dt[t].split(' ')) U[k].dt=t; for (const t in at) for (const k of at[t].split(' ')) U[k].at2=t; }
 const STONY = ['stonebridge','bulwark','town','smith','tower','bolttower','engine','wall','gate','chapel','guild','castle'];
 const matOf = t => t.b||B[t.type]&&!U[t.type] ? STONY.includes(t.type)?'stone':'wood' : U[t.type].at2;
@@ -148,7 +155,7 @@ const KD = {
   norway:    {name:'Norway',    desc:'Foot soldiers move 6% faster and ships take 2 less damage. Berserkers, led by Harald Hardrada', march:1.06, sail:2}
 };
 const MAPS = {mixed:'Mixed realm', meadow:'Open plains', forest:'Deep forest', rivers:'River valley', lakes:'Lakeland', mountains:'Highlands', frost:'Frostfell', islands:'Archipelago'};
-// terrain: 0 open ground, 1 deep water, 2 mountain, 3 river crossing (walkable, no building)
+// terrain: 0 open ground, 1 deep water, 2 mountain, 3 shallows (old matches only), 4 bridge, 5 ice
 // share of the map, in percent: mountain, lake, forest; then rivers, and richness of mines
 const LAND = {mixed:[7,1.5,16,0,1], meadow:[0,1.5,8,0,1], forest:[1.5,1.5,32,0,1], rivers:[2,1,13,0,1], lakes:[0,3,12,0,1], mountains:[19,2,11,0,1.5], frost:[8,2,15,0,1.2], islands:[2,0,17,0,1.3]};
 // marching orders: how a group lines up
@@ -167,7 +174,7 @@ const BIG = {mixed:[25,35], meadow:[21,31], forest:[21,30], rivers:[27,36], lake
 const DAY = 8400, SEASON = 12600, SPELL = 4200;
 // shelter: how near someone has to be. HARM: seconds until it bites, health lost each second after that, and where it stops
 const CAMP = {fire:6, canopy:4.5, town:7, castle:7, store:5, house:2.5, farm:.6, dock:4};
-const HARM = [null, {t:45,d:.005,low:.4}, {t:30,d:.008,low:.3}, {t:40,d:.007,low:.2}, {t:70,d:.004,low:.5}, {t:80,d:.004,low:.35}];
+const HARM = [null, {t:70,d:.0008,low:.55}, {t:50,d:.0012,low:.5}, {t:60,d:.0012,low:.4}, {t:100,d:.0006,low:.65}, {t:120,d:.0006,low:.55}];
 const CREEK = {mixed:.8, meadow:.8, forest:.6, rivers:1.1, lakes:.6, mountains:.5, frost:.6};
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const UPS = Object.keys(X).filter(k => k !== 'age'), noUps = () => { const o = {}; for (const k of UPS) o[k] = 0; return o; };
@@ -179,18 +186,18 @@ const RATE = [0, 0.85, 0.95, 0.8, 0.8, 1.15, 1.25];                  // per seco
 const FARMRATE = 0.7;
 // eco: how fast it gathers. every: ticks between decisions. first: seconds before it may attack
 const DIFF = {
-  peaceful: {name:'Peaceful', desc:'Rivals build and defend but never attack.', vills:16, every:70, eco:0.75, first:1e9, wave:9, grow:0, army:14, soft:1},
-  beginner: {name:'Beginner', desc:'Very slow rivals. First small attack after about 17 minutes.', vills:12, every:110, eco:0.6, first:900, wave:4, grow:2, army:12, soft:1},
-  easy:     {name:'Easy', desc:'Slow rivals and small attacks from about 12 minutes.', vills:16, every:70, eco:0.75, first:600, wave:6, grow:3, army:20, soft:1},
+  peaceful: {old:1, name:'Peaceful', desc:'Rivals build and defend but never attack.', vills:16, every:70, eco:0.75, first:1e9, wave:9, grow:0, army:14, soft:1},
+  beginner: {old:1, name:'Beginner', desc:'Very slow rivals. First small attack after about 17 minutes.', vills:12, every:110, eco:0.6, first:900, wave:4, grow:2, army:12, soft:1},
+  easy:     {name:'Easy', desc:'Slow rivals. Small attacks after about 12 minutes.', vills:16, every:70, eco:0.75, first:600, wave:6, grow:3, army:20, soft:1},
   medium:   {name:'Normal', desc:'A fair fight. Attacks from about 10 minutes.', vills:21, every:44, eco:0.85, first:520, wave:8, grow:3, army:30},
-  normal:   {name:'Hard', desc:'Skilled rivals with steady attacks. This was the old Normal.', vills:28, every:24, eco:1, first:390, wave:10, grow:5, army:45, walls:1, form:'line'},
-  hard:     {name:'Very hard', desc:'Quick, relentless and gathers 20% faster than you.', vills:40, every:12, eco:1.2, first:330, wave:14, grow:8, army:60, walls:1, form:'line'},
+  normal:   {name:'Hard', desc:'Skilled rivals with steady attacks and walls.', vills:28, every:24, eco:1, first:390, wave:10, grow:5, army:45, walls:1, form:'line'},
+  hard: {old:1, name:'Very hard', desc:'Quick, relentless and gathers 20% faster than you.', vills:40, every:12, eco:1.2, first:330, wave:14, grow:8, army:60, walls:1, form:'line'},
   brutal:   {name:'Brutal', desc:'Attacks early with huge armies and gathers 50% faster than you.', vills:48, every:10, eco:1.5, first:270, wave:14, grow:12, army:75, walls:1, form:'line'}
 };
 const DX = [1,-1,0,0,1,1,-1,-1], DY = [0,0,1,-1,1,-1,1,-1];
 const hypot = (a, b) => Math.sqrt(a * a + b * b);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const mil = u => u.type !== 'villager' && u.type !== 'fisher' && U[u.type]?.cls !== 'beast', ship = u => U[u.type].cls === 'ship';
+const mil = u => u.type !== 'villager' && u.type !== 'fisher' && u.type !== 'transport' && U[u.type]?.cls !== 'beast', ship = u => U[u.type].cls === 'ship';
 
 /* scratch buffers for path search */
 const G = new Int32Array(MAXN*MAXN), FR = new Int32Array(MAXN*MAXN), ST = new Int32Array(MAXN*MAXN), CL = new Int32Array(MAXN*MAXN);
@@ -216,7 +223,7 @@ class World {
     if (cfg.surv) cfg={...cfg, players:[...cfg.players.map(q=>({...q,team:0})),{nm:'The Horde',kd:'harrow',ai:null,horde:1,team:1}]};
     if (cfg.wild) { const q=cfg.players.filter(x=>!x.horde), h=cfg.players.find(x=>x.horde); while (q.length<4) q.push({nm:'-',empty:1,team:90+q.length}); cfg={...cfg,players:[...q,h||{nm:'-',empty:1,team:95},{nm:'Wildlife',kd:'harrow',ai:null,wild:1,team:99}]}; }
     for (let t = 0; ; t++) { const g = gen((seed + t*7919) >>> 0, cfg, t); if (g.bad) continue; const w = new World(g); w.setup(); let ok = true; const Z=w.zones(), at=b=>Z.land[(b.y+(b.y>N/2?-2:4))*N+b.x+1];
-      for (const b of w.s.blds) if (b.p && !w.astar(0, w.s.units[0].x, w.s.units[0].y, b.x, b.y, b.x+2, b.y+2, 1, w.s.map==='islands'||at(b)!==at(w.s.blds[0])?1:0).ok) ok = false; if (ok) { if (cfg.wild) w.stock(); return w; } }
+      for (const b of w.s.blds) if (b.p && !w.astar(0, w.s.units[0].x, w.s.units[0].y, b.x, b.y, b.x+2, b.y+2, 1, w.s.map==='islands'||at(b)!==at(w.s.blds[0])?1:0).ok) ok = false; if (ok) { if (cfg.wild) w.stock(); return w; } if (t>200) return w; }
   }
   setup() {
     this.s.players.forEach((P, p) => { if (P.horde) { P.age=3; return; } if (P.empty||P.wild) return; const [x,y] = this.s.homes[p]; const b = this.addB(p, 'town', x, y, true); const d = y > N/2 ? -1 : 1;
@@ -239,7 +246,7 @@ class World {
   /* which side the front door faces: 0 south, 1 east, 2 north, 3 west. New troops gather there unless a rally point was set */
   turn(b,q) { const f=k=>{ const h=b.w/2, d=h+.6; return [b.x+h+(k===1?d:k===3?-d:0),b.y+h+(k===0?d:k===2?-d:0)]; }, o=f(b.rot||0), n=f(q); if (hypot(b.rx-o[0],b.ry-o[1])<.01) { b.rx=clamp(n[0],.5,N-.5); b.ry=clamp(n[1],.5,N-.5); } b.rot=q; }
   count() { for (const P of this.s.players) { P.pop = 0; P.cap = 0; }
-    for (const u of this.s.units) this.s.players[u.p].pop++;
+    for (const u of this.s.units) { this.s.players[u.p].pop++; if (u.cg) this.s.players[u.p].pop+=u.cg.length; }
     for (const P of this.s.players) P.dock = 0; for (const b of this.s.blds) if (b.done) { this.s.players[b.p].cap += B[b.type].cap || 0; if (b.type === 'dock') this.s.players[b.p].dock = 1; }
     for (const P of this.s.players) { P.cap = Math.min(POPMAX, P.cap); if (P.horde) P.dock = 1; } }
   tall(b) { return !!b&&b.hp>0&&b.done&&(b.type==='wall'||b.type==='bulwark'||b.type==='gate'); }
@@ -250,11 +257,11 @@ class World {
   down(u) { const b=this.m.get(u.on); u.on=0; if (b) { b.man=0; let best=null,bd=1e9; for (let k=0;k<8;k++) { const x=b.x+DX[k], y=b.y+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; this.hv=false; const i=y*N+x; if (!this.pass(u.p,i,0)) continue; const o=this.s.occ[i]&&this.m.get(this.s.occ[i]), d=hypot(x+.5-u.ux,y+.5-u.uy)+(o&&B[o.type].wall?2:0); if (d<bd) { bd=d; best=[x+.5,y+.5]; } } if (best) { u.x=best[0]+((u.id%3)-1)*.15; u.y=best[1]+((u.id%5)-2)*.08; } } u.px=u.x; u.py=u.y; this.clear(u); }
   /* can this soldier get at someone standing on a wall? */
   climb(u,t) { if (!t.on||U[u.type].range>=2) return true; if (this.heavy(u)) return false; const b=this.m.get(t.on); return !!this.s.players[u.p].up.ladders||(b&&b.br>this.s.tick&&b.bt===this.s.players[u.p].team); }
-  dom(u) { return ship(u) ? 2 : this.s.players[u.p].dock || this.s.terr[(u.y|0)*N+(u.x|0)] === 1 ? 1 : 0; }
+  dom(u) { return ship(u) ? 2 : this.s.players[u.p].horde || this.s.terr[(u.y|0)*N+(u.x|0)] === 1 ? 1 : 0; }
   wet(u) { return this.s.terr[(u.y|0)*N+(u.x|0)] === 1 && !ship(u); }                    // a land unit riding in a boat
   /* separate lands and separate waters, numbered; worked out once per match */
-  zones() { if (this.zn) return this.zn; const s=this.s, land=new Int32Array(N*N), sea=new Int32Array(N*N), size=[0]; let id=0; for (const [Z,ok] of [[land,t=>t===0||t===3||t===4],[sea,t=>t===1||t===3||t===4]]) for (let i=0;i<N*N;i++) { if (Z[i]||!ok(s.terr[i])||(Z===sea&&s.terr[i]!==1)) continue; size[++id]=0; const q=[i]; Z[i]=id; while (q.length) { const c=q.pop(), cx=c%N, cy=c/N|0; size[id]++; for (let k=0;k<4;k++) { const x=cx+DX[k],y=cy+DY[k],j=y*N+x; if (x>=0&&y>=0&&x<N&&y<N&&!Z[j]&&ok(s.terr[j])) { Z[j]=id; q.push(j); } } } } return this.zn={land,sea,size}; }
-  pass(p, i, dom) { const s = this.s, t = s.terr[i]; if (t === 2 || s.res[i] || (dom === 2 ? t === 0 : t === 1 && dom !== 1)) return false; const o = s.occ[i]; if (!o) return true;
+  zones() { if (this.zn) return this.zn; const s=this.s, land=new Int32Array(N*N), sea=new Int32Array(N*N), size=[0]; let id=0; for (const [Z,ok] of [[land,t=>t===0||t===3||t===4||t===5],[sea,t=>t===1||t===3||t===4]]) for (let i=0;i<N*N;i++) { if (Z[i]||!ok(s.terr[i])||(Z===sea&&s.terr[i]!==1)) continue; size[++id]=0; const q=[i]; Z[i]=id; while (q.length) { const c=q.pop(), cx=c%N, cy=c/N|0; size[id]++; for (let k=0;k<4;k++) { const x=cx+DX[k],y=cy+DY[k],j=y*N+x; if (x>=0&&y>=0&&x<N&&y<N&&!Z[j]&&ok(s.terr[j])) { Z[j]=id; q.push(j); } } } } return this.zn={land,sea,size}; }
+  pass(p, i, dom) { const s = this.s, t = s.terr[i]; if (t === 2 || s.res[i] || (dom === 2 ? t === 0 || t === 5 : t === 1 && dom !== 1)) return false; const o = s.occ[i]; if (!o) return true;
     const b = this.m.get(o); if (b && b.br > s.tick && !this.hv && s.players[p].team === b.bt) return true;   // a siege tower stands against it
     return !b || !!B[b.type].flat || (b.type === 'gate' && b.done && !b.lock && !this.foe(b.p, p)); }
   canPlace(type, x, y) { const w = B[type].w, s = this.s; if (x<1||y<1||x+w>N-1||y+w>N-1) return false; if (B[type].span) { const k=y*N+x; return s.terr[k]===1&&(!s.res[k]||s.res[k]===5)&&!s.occ[k]; }
@@ -262,7 +269,19 @@ class World {
     for (let j=0;j<w;j++) for (let i=0;i<w;i++) { const k=(y+j)*N+x+i; if (s.terr[k]||s.res[k]||s.occ[k]) return false; } return true; }
   /* bridge pieces in building order, starting from the bank; loose ones in mid-river are left out */
   reachOut(k,T) { const s=this.s, ok=new Set(T.slice(0,80).filter(i=>this.canPlace(k,i%N,i/N|0))), q=[], out=[], solid=i=>s.terr[i]===0||s.terr[i]===3||s.terr[i]===4; for (const i of ok) if ([1,-1,N,-N].some(d=>solid(i+d)&&!s.res[i+d])) q.push(i); const seen=new Set(q); while (q.length&&out.length<40) { const i=q.shift(); out.push(i); for (const d of [1,-1,N,-N]) if (ok.has(i+d)&&!seen.has(i+d)) { seen.add(i+d); q.push(i+d); } } return out; }
-  span(b,up) { this.s.terr[b.y*N+b.x]=up?4:1; this.zn=null; if (!up) for (const u of this.s.units) if ((u.x|0)===b.x&&(u.y|0)===b.y&&!ship(u)) u.hp-=25; }
+  span(b,up) { this.s.terr[b.y*N+b.x]=up?4:1; this.zn=null; if (!up) for (const u of this.s.units) if ((u.x|0)===b.x&&(u.y|0)===b.y&&!ship(u)) this.wash(u,25); }
+  /* someone who ends up in the water scrambles to the nearest shore */
+  wash(u,harm) { u.hp-=harm; if (u.hp<=0) return; let best=null,bd=1e9; const cx=u.x|0,cy=u.y|0; for (let r=1;r<=14&&bd>r-1;r++) for (let j=-r;j<=r;j++) for (let i=-r;i<=r;i++) { if (Math.max(Math.abs(i),Math.abs(j))!==r) continue; const x=cx+i,y=cy+j; if (x<0||y<0||x>=N||y>=N||!this.pass(u.p,y*N+x,0)) continue; const d=hypot(i,j); if (d<bd) { bd=d; best=[x+.5,y+.5]; } } if (!best) { u.hp=0; return; } u.x=u.px=best[0]; u.y=u.py=best[1]; u.path=null; u.need=null; if (u.o==='move'||u.o==='amove') this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); }
+  /* shallow places freeze over in winter, and can be walked on until the thaw */
+  ice() { const s=this.s; if (!s.ice||!s.sky) return; const k=this.sky(), f=s.fz?1:0, into=s.tick%SEASON, want=s.map==='frost'?(k.weather==='snow'&&k.force>.6?1:0):k.season===3&&into>40*TPS&&into<SEASON-20*TPS?1:0; if (want===f) return; s.fz=want; for (const i of s.ice) { if (want) { if (s.terr[i]===1&&!s.occ[i]) s.terr[i]=5; } else if (s.terr[i]===5) s.terr[i]=1; } this.zn=null; if (!want) for (const u of s.units) if (!ship(u)&&s.terr[(u.y|0)*N+(u.x|0)]===1) { this.wash(u,10); this.ev.push({k:'splash',x:u.x,y:u.y,p:u.p}); } this.ev.push({k:want?'freeze':'thaw'}); }
+  /* ---------- transport ships ---------- */
+  room(t) { let n=0; for (const u of t.cg||[]) n+=this.bulk(u); return U[t.type].hold-n; }
+  bulk(u) { const c=U[u.type].cls; return c==='cav'?2:c==='siege'?3:1; }
+  /* the water tile closest to a place on land that this ship can reach; prefers the shore of that same land */
+  shore(t,x,y) { const Z=this.zones(), sea=Z.sea[(t.y|0)*N+(t.x|0)]; x=clamp(x|0,0,N-1); y=clamp(y|0,0,N-1); const land=Z.land[y*N+x]; let any=null; for (let r=0;r<150;r++) for (let j=-r;j<=r;j++) for (let i=-r;i<=r;i+=(Math.abs(j)===r?1:2*r||1)) { const a=x+i,b=y+j; if (a<1||b<1||a>=N-1||b>=N-1) continue; const k=b*N+a; if (this.s.terr[k]!==1||(sea&&Z.sea[k]!==sea)) continue; any=any||[a,b]; if (!land) return any; for (let q=0;q<8;q++) { const e=k+DY[q]*N+DX[q]; if (Z.land[e]===land&&this.pass(t.p,e,0)) return [a,b]; } } return any; }
+  aboard(t,u) { if (this.room(t)<this.bulk(u)) return false; const a=u.nx; this.clear(u); u.fk=0; u.fg=0; u.nx=a; u.bd=1; (t.cg=t.cg||[]).push(u); this.m.delete(u.id); this.left=1; return true; }
+  /* everyone goes ashore where there is room */
+  ashore(t,half) { const s=this.s, L=t.cg||[]; if (!L.length) return true; const P=[], cx=t.x|0,cy=t.y|0; for (let j=-4;j<=4;j++) for (let i=-4;i<=4;i++) { const x=cx+i,y=cy+j, d=hypot(x+.5-t.x,y+.5-t.y); if (d>4.2||x<0||y<0||x>=N||y>=N||s.terr[y*N+x]===1||!this.pass(t.p,y*N+x,0)) continue; P.push([d,x+.5,y+.5]); } if (!P.length) return false; P.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]); t.cg=[]; const go=[]; L.forEach((u,n)=>{ const q=P[n%P.length], k=n/P.length|0; u.bd=0; u.x=u.px=q[1]+(k?((n*7)%5-2)*.12:0); u.y=u.py=q[2]+(k?((n*3)%5-2)*.12:0); u.hx=u.x; u.hy=u.y; if (half) { u.hp*=.5; } s.units.push(u); this.m.set(u.id,u); go.push(u); }); if (t.lx!==undefined&&t.lx>=0&&!half) { const ids=go.map(u=>u.id); this.apply({t:'move',p:t.p,ids,x:t.lx,y:t.ly,a:t.la}); } t.lx=-1; this.ev.push({k:'land',x:t.x,y:t.y,p:t.p,n:L.length}); return true; }
   /* walls: 1 = open ground, 2 = replaces a piece of the player's own wall, 0 = not here */
   canWall(p, type, x, y, back) { if (this.canPlace(type,x,y)) return 1; if (x<1||y<1||x>N-2||y>N-2) return 0; const b=this.m.get(this.s.occ[y*N+x]); return b&&b.p===p&&b.type!==type&&(type==='gate'?b.type!=='gate'&&!!B[b.type].wall:back?b.type==='gate':(type==='wall'&&b.type==='palisade')||(type==='bulwark'&&(b.type==='wall'||b.type==='palisade')))?2:0; }
   fee(p,d) { const k=KD[this.s.players[p].kd].trade||0; return d==='sell'?.7+k:1.3-k; }
@@ -284,9 +303,12 @@ class World {
     if (c.t !== 'form') for (const u of mine) { u.fg = 0; u.qx = -1; }
     switch (c.t) {
     case 'move': { const x = clamp(+c.x||0,.5,N-.5), y = clamp(+c.y||0,.5,N-.5); for (const fleet of [false,true]) { const g=mine.filter(u=>ship(u)===fleet); if (!g.length) continue; if (!fleet) { const f=has(FORMS,c.f)&&g.every(mil)?c.f:0; for (const u of g) u.fk=f; if (f&&g.length>2&&this.formUp(p,g,x,y,f,c.a?1:0,...(c.fx||c.fy?[c.fx/hypot(c.fx,c.fy),c.fy/hypot(c.fx,c.fy)]:[]))) continue; } const slots = this.slots(p, x, y, g.length, this.dom(g[0]));
+      if (fleet) { const k=(y|0)*N+(x|0); for (let i=g.length-1;i>=0;i--) { const t=g[i]; if (!(t.cg&&t.cg.length)||s.terr[k]===1) continue; const q=this.shore(t,x,y); g.splice(i,1); if (!q) continue; this.clear(t); t.o='ferry'; t.lx=x; t.ly=y; t.la=c.a?1:0; t.tx=q[0]+.5; t.ty=q[1]+.5; this.go(t,q[0],q[1],q[0],q[1],0); } if (!g.length) continue; }
       g.sort((a,b)=>U[b.type].speed-U[a.type].speed||a.id-b.id);
       g.forEach((u,k) => { this.clear(u); u.o = c.a&&mil(u) ? 'amove' : 'move'; [u.tx,u.ty] = slots[k]; u.hx=u.tx; u.hy=u.ty; this.go(u, u.tx|0, u.ty|0, u.tx|0, u.ty|0, 0); }); } return true; }
     case 'down': return true;
+    case 'board': { const g=mine.filter(u=>!ship(u)&&!u.on); let L=c.id?[this.m.get(c.id)]:s.units.filter(u=>u.p===p&&u.type==='transport'&&this.room(u)>0); L=L.filter(t=>t&&!t.b&&U[t.type].hold&&!this.foe(t.p,p)&&t.hp>0); if (!g.length||!L.length) return false; let cx=0,cy=0; for (const u of g) { cx+=u.x/g.length; cy+=u.y/g.length; } L.sort((a,b)=>hypot(a.x-cx,a.y-cy)-hypot(b.x-cx,b.y-cy)||a.id-b.id); let k=0, room=this.room(L[0]); const used=new Set(); for (const u of g) { const z=this.bulk(u); while (k<L.length&&room<z) { k++; if (k<L.length) room=this.room(L[k]); } if (k>=L.length) break; room-=z; this.clear(u); u.fk=0; u.o='board'; u.tg=L[k].id; u.cl=0; used.add(L[k]); } for (const t of used) if (t.p===p) { const w=g.find(u=>u.tg===t.id), q=this.shore(t,w.x,w.y); if (q&&hypot(q[0]+.5-t.x,q[1]+.5-t.y)>1.2) { this.clear(t); t.o='move'; t.tx=t.hx=q[0]+.5; t.ty=t.hy=q[1]+.5; this.go(t,q[0],q[1],q[0],q[1],0); } } for (const u of g) if (u.o==='board') { const t=this.m.get(u.tg), q=t.o==='move'?[t.tx,t.ty]:[t.x,t.y]; this.go(u,q[0]|0,q[1]|0,q[0]|0,q[1]|0,1); } return used.size>0; }
+    case 'unload': { let any=false; for (const t of mine) if (t.cg&&t.cg.length) { t.lx=-1; if (this.ashore(t)) any=true; else { const q=this.shore(t,t.x,t.y); if (q) { let bd=1e9,to=null; const Z=this.zones(); for (let j=-40;j<=40;j++) for (let i=-40;i<=40;i++) { const x=(t.x|0)+i,y=(t.y|0)+j; if (x<1||y<1||x>N-2||y>N-2||!Z.land[y*N+x]||!this.pass(p,y*N+x,0)) continue; const d=hypot(i,j); if (d<bd) { bd=d; to=[x,y]; } } if (to) { this.apply({t:'move',p,ids:[t.id],x:to[0]+.5,y:to[1]+.5}); any=true; } } } } return any; }
     case 'man': { const t=this.m.get(c.id), g=mine.filter(u=>U[u.type].cls==='arc'); if (!g.length) return false; let T=[]; const free=b=>this.tall(b)&&!this.foe(b.p,p)&&(!this.guard(b)||g.includes(this.guard(b)));
       if (t) { if (!t.b||this.foe(t.p,p)) return false; const q=[t], seen=new Set([t.id]); while (q.length&&T.length<g.length) { const b=q.shift(); if (free(b)) T.push(b); for (let k=0;k<8;k++) { const e=this.m.get(s.occ[(b.y+DY[k])*N+b.x+DX[k]]); if (e&&!seen.has(e.id)&&(this.tall(e)||((e.type==='tower'||e.type==='bolttower')&&e.p===p))) { seen.add(e.id); q.push(e); } } } }
       else { let cx=0,cy=0; for (const u of g) { cx+=u.x/g.length; cy+=u.y/g.length; } T=s.blds.filter(b=>free(b)&&this.dB(cx,cy,b)<45).sort((a,b)=>this.dB(cx,cy,a)-this.dB(cx,cy,b)||a.id-b.id).slice(0,g.length); }
@@ -327,7 +349,7 @@ class World {
       else { const g = Math.round(pr*this.fee(p,'buy')); if (P.res[GOLD] < g) return false; P.res[GOLD] -= g; P.res[k] += 100; s.price[k] = Math.min(300, pr+3); } return true; }
     case 'quit': this.fallen(p); return true;
     } return false; }
-  fallen(p) { this.s.players[p].dead = 1; for (const u of this.s.units) if (u.p === p) u.hp = 0; for (const b of this.s.blds) if (b.p === p) b.hp = 0; this.ev.push({k:'out', p}); }
+  fallen(p) { this.s.players[p].dead = 1; for (const u of this.s.units) if (u.p === p) { u.hp = 0; u.cg=[]; } for (const b of this.s.blds) if (b.p === p) b.hp = 0; this.ev.push({k:'out', p}); }
   slots(p, x, y, n, dom) { const out = [[x,y]]; if (n < 2) return out; const seen = new Set();
     for (let r=1; out.length<n && r<14; r++) for (let j=-r;j<=r&&out.length<n;j++) for (let i=-r;i<=r&&out.length<n;i++) { if (Math.max(Math.abs(i),Math.abs(j))!==r) continue;
       const a=x+i*.8,b=y+j*.8; if (a<.5||b<.5||a>N-.5||b>N-.5) continue; if (this.pass(p,(b|0)*N+(a|0),dom)) out.push([a,b]); }
@@ -387,22 +409,22 @@ class World {
   near(p,x,y,fn,max) { let best=null,bd=max||1e9; for (const b of this.s.blds) if (b.p===p&&b.hp>0&&fn(b)) { const d=this.dB(x,y,b); if (d<bd) { bd=d; best=b; } } return best; }
   dB(x,y,b) { const dx=x<b.x?b.x-x:x>b.x+b.w?x-b.x-b.w:0, dy=y<b.y?b.y-y:y>b.y+b.w?y-b.y-b.w:0; return hypot(dx,dy); }
   dist(u,t) { return t.b ? this.dB(u.x,u.y,t) : hypot(u.x-t.x,u.y-t.y)-.35; }
-  findRes(kind,x,y,max,p,dom) { let best=-1,bd=max; const s=this.s; if (dom===undefined) dom=s.players[p].dock?1:0; const Z=this.zones(), F=dom===2?Z.sea:Z.land, here=dom===1?0:F[(y|0)*N+(x|0)], r=Math.ceil(max), cx=x|0, cy=y|0;
+  findRes(kind,x,y,max,p,dom) { let best=-1,bd=max; const s=this.s; if (dom===undefined) dom=0; const Z=this.zones(), F=dom===2?Z.sea:Z.land, here=dom===1?0:F[(y|0)*N+(x|0)], r=Math.ceil(max), cx=x|0, cy=y|0;
     for (let j=Math.max(0,cy-r);j<=Math.min(N-1,cy+r);j++) for (let i=Math.max(0,cx-r);i<=Math.min(N-1,cx+r);i++) { const k=j*N+i; if (s.res[k]!==kind) continue;
       const d=hypot(i+.5-x,j+.5-y); if (d>=bd) continue; let open=false; for (let q=0;q<8&&!open;q++) { const a=i+DX[q],b=j+DY[q]; if (a>=0&&b>=0&&a<N&&b<N&&this.pass(p,b*N+a,dom)&&(!here||F[b*N+a]===here)) open=true; }
       if (open) { bd=d; best=k; } } return best; }
 
   /* ---------- pathfinding ---------- */
-  astar(p,sx,sy,x0,y0,x1,y1,r,dom=0,dry=false) { const te=this.s.terr;
+  astar(p,sx,sy,x0,y0,x1,y1,r,dom=0,dry=false) { const te=this.s.terr; let cut=0; if (dom!==1) { const Z=this.zones(), F=dom===2?Z.sea:Z.land, z=F[(sy|0)*N+(sx|0)]; if (z) { let hit=false; const a=Math.max(0,x0-r), b=Math.max(0,y0-r), c=Math.min(N-1,x1+r), d=Math.min(N-1,y1+r); for (let y=b;y<=d&&!hit;y++) for (let x=a;x<=c;x++) if (F[y*N+x]===z) { hit=true; break; } if (!hit) { cut=1; const mx=(x0+x1)>>1, my=(y0+y1)>>1; let to=null; for (let q=1;q<N&&!to;q++) { let bd=1e9; for (let j=-q;j<=q;j++) for (let i=-q;i<=q;i+=(Math.abs(j)===q?1:2*q)) { const x=mx+i,y=my+j; if (x<0||y<0||x>=N||y>=N||F[y*N+x]!==z||!this.pass(p,y*N+x,dom)) continue; const e=i*i+j*j; if (e<bd) { bd=e; to=[x,y]; } } } if (!to) return {ok:false,t:[(sy|0)*N+(sx|0)],it:50}; x0=x1=to[0]; y0=y1=to[1]; r=0; } } }
     stamp++; heapI.length=heapF.length=0; const s0=(sy|0)*N+(sx|0);
     const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r), h=a>b?a*10+b*4:b*10+a*4; return h>300?h*1.3-90:h; };   // far off, a good route quickly beats the perfect one slowly
     ST[s0]=stamp; G[s0]=0; FR[s0]=-1; let best=s0,bh=H(sx|0,sy|0); hpush(s0,bh); let ok=bh===0&&!(dry&&te[s0]===1), it=0;
-    while (heapI.length && !ok && it++<N*N) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
+    while (heapI.length && !ok && it++<70000) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
       if (h<bh||(h===0&&dry)) { if (h<bh||te[c]!==1) { bh=h; best=c; } if (h===0&&!(dry&&te[c]===1)) { ok=true; best=c; break; } }
       for (let k=0;k<8;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (CL[i]===stamp||!this.pass(p,i,dom)) continue;
         if (k>3 && (!this.pass(p,cy*N+x,dom)||!this.pass(p,y*N+cx,dom))) continue; let g=G[c]+(k>3?14:10); if (dom===1) { const w=te[i]===1; if (w) g+=6; if (w!==(te[c]===1)) g+=45; }
         if (ST[i]!==stamp||g<G[i]) { ST[i]=stamp; G[i]=g; FR[i]=c; hpush(i,g+H(x,y)); } } }
-    const t=[]; for (let c=best;c!==-1;c=FR[c]) t.push(c); t.reverse(); return {ok,t,it}; }
+    const t=[]; for (let c=best;c!==-1;c=FR[c]) t.push(c); t.reverse(); return {ok:ok&&!cut,t,it}; }
   lineOk(p,ax,ay,bx,by,dom) { const te=this.s.terr, w0=te[(ay|0)*N+(ax|0)]===1; const d=hypot(bx-ax,by-ay), n=Math.ceil(d*4)||1; for (let i=0;i<=n;i++) { const x=ax+(bx-ax)*i/n, y=ay+(by-ay)*i/n;
       for (const e of [-.28,.28]) for (const g of [-.28,.28]) { const k=((y+e)|0)*N+((x+g)|0); if (!this.pass(p,k,dom)||(dom===1&&(te[k]===1)!==w0)) return false; } } return true; }
   plan(u) { this.hv=this.heavy(u); const [x0,y0,x1,y1,r]=u.need; u.need=null; const D=this.dom(u), a=this.astar(u.p,u.x,u.y,x0,y0,x1,y1,r,D,D===1&&!(u.o==='move'&&this.s.terr[y0*N+x0]===1)); this.cost=a.it; u.ok=a.ok?1:0;
@@ -410,7 +432,9 @@ class World {
     const out=[]; let x=u.x,y=u.y,i=0; while (i<pts.length) { let j=i; while (j+1<pts.length&&j-i<14&&this.lineOk(u.p,x,y,pts[j+1][0],pts[j+1][1],D)) j++; out.push(pts[j]); [x,y]=pts[j]; i=j+1; }
     u.path=out; u.stuck=0; }
   speed(u) { return this.pace(u)*(u.slw>0?.65:1)*(u.hs>0?1.5:1)*(u.o==='flee'?1.15:1)*(u.ex>=100?.88:1); }
-  pace(u) { const w=this.s.occ[(u.y|0)*N+(u.x|0)], b=w&&!u.on&&this.m.get(w); return this.pace0(u)*(b&&b.br>this.s.tick&&!B[b.type].flat?.5:1)*(ship(u)?this.sky().sail:this.sky().move); }
+  pace(u) { const w=this.s.occ[(u.y|0)*N+(u.x|0)], b=w&&!u.on&&this.m.get(w); return this.pace0(u)*(b&&b.br>this.s.tick&&!B[b.type].flat?.5:1)*(ship(u)?this.sky().sail:this.sky().move*this.mire(u,b)); }
+  /* rain turns open ground to mud, and deep snow drags at hooves and wheels */
+  mire(u,b) { const k=this.sky(), c=U[u.type].cls; if (k.on!==1||(c!=='cav'&&c!=='siege')||k.force<.3||b||this.s.terr[(u.y|0)*N+(u.x|0)]!==0) return 1; const w=k.weather; return w==='rain'||w==='storm'?(c==='cav'?.75:.8):w==='snow'?.88:1; }
   pace0(u) { const D=U[u.type], up=this.s.players[u.p].up; if (this.wet(u)) return 1.9; const v=D.speed*(D.cls==='cav'?(1+.1*up.shoes)*(KD[this.s.players[u.p].kd].ride||1):D.cls==='inf'&&mil(u)?KD[this.s.players[u.p].kd].march||1:u.type==='villager'?1+.08*up.carts:1); return u.sp&&u.sp<v&&!u.tg?u.sp:v; }
   bag(u) { return CARRY+3*this.s.players[u.p].up.carts; }
   /* move along path; true when finished */
@@ -473,17 +497,19 @@ class World {
     let budget=14; const n=s.units.length, off=n?(s.tick*11)%n:0; for (let k=0;k<n&&budget>0;k++) { const u=s.units[(k+off)%n]; if (u.need) { this.plan(u); budget-=1+this.cost/900; } }
     for (const u of s.units) { u.px=u.x; u.py=u.y; }
     if (s.tick&1) for (let i=0;i<n;i++) { const u=s.units[i]; if (u.hp>0) this.unit(u); } else for (let i=n-1;i>=0;i--) { const u=s.units[i]; if (u.hp>0) this.unit(u); }
+    if (this.left) { this.left=0; s.units=s.units.filter(u=>!u.bd); }
     this.spread();
     for (const b of s.blds) if (b.hp>0) this.bld(b);
     for (const h of s.shots) if (++h.t>=h.n) { const t=this.m.get(h.tg), by=this.m.get(h.by)||{p:h.p,b:1};
       if (t&&t.hp>0) this.hurt(t,h.a,by,h.k); if (h.k==='rock') { this.ev.push({k:'boom',x:h.tx,y:h.ty}); for (const u of s.units) if (this.foe(u.p,h.p)&&u.id!==h.tg&&u.hp>0&&hypot(u.x-h.tx,u.y-h.ty)<(h.sp?h.sp[0]:1.3)) this.hurt(u,h.sp?h.sp[1]:20,by,h.k); } }
     s.shots=s.shots.filter(h=>h.t<h.n);
+    if (s.tick%20===0) this.ice();
     if (s.tick%10===0) this.afflict(); if (s.sky===1&&s.tick%20===10) this.exposed();
-    let gone=false; this.nerve(); for (const u of s.units) if (u.hp<=0) { gone=true; if (mil(u)) this.shock(u); if (U[u.type].meat) { const q=(u.y|0)*N+(u.x|0); for (const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]) { const x=(u.x|0)+i,y=(u.y|0)+j,k=y*N+x; if (x>0&&y>0&&x<N-1&&y<N-1&&s.terr[k]===0&&!s.res[k]&&!s.occ[k]) { s.res[k]=6; s.amt[k]=U[u.type].meat; break; } } } this.clear(u); this.m.delete(u.id); this.ev.push({k:'die',x:u.x,y:u.y,type:u.type,p:u.p,f:u.f}); }
+    let gone=false; this.nerve(); for (const u of s.units) if (u.hp<=0) { gone=true; if (mil(u)) this.shock(u); if (U[u.type].meat) { const q=(u.y|0)*N+(u.x|0); for (const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]) { const x=(u.x|0)+i,y=(u.y|0)+j,k=y*N+x; if (x>0&&y>0&&x<N-1&&y<N-1&&s.terr[k]===0&&!s.res[k]&&!s.occ[k]) { s.res[k]=6; s.amt[k]=U[u.type].meat; break; } } } if (u.cg&&u.cg.length) { s.players[u.p].st.lost+=u.cg.length; const n=u.cg.length; if (!this.ashore(u,1)) this.ev.push({k:'drown',x:u.x,y:u.y,p:u.p,n}); u.cg=[]; gone=true; } this.clear(u); this.m.delete(u.id); this.ev.push({k:'die',x:u.x,y:u.y,type:u.type,p:u.p,f:u.f}); }
     if (gone) s.units=s.units.filter(u=>u.hp>0); gone=false;
     for (const b of s.blds) if (b.hp<=0) { gone=true; if (B[b.type].span&&b.done) this.span(b,0); this.m.delete(b.id); for (const k of b.q) if (X[k]) s.players[b.p].busy[k]=0; for (let j=0;j<b.w;j++) for (let i=0;i<b.w;i++) s.occ[(b.y+j)*N+b.x+i]=0; this.ev.push({k:'fall',x:b.x,y:b.y,w:b.w,p:b.p,type:b.type}); }
     if (gone) s.blds=s.blds.filter(b=>b.hp>0);
-    if (s.herd&&s.tick%1500===0) { let n=0; for (const u of s.units) if (u.type==='deer') n++; if (n<s.herd*.75) this.wild('deer',4,null,22); }
+    if (s.herd&&s.tick%1500===0) { let n=0; for (const u of s.units) if (U[u.type].shy) n++; if (n<s.herd*.75) this.wild(['deer','deer','elk','goat','hare'][this.rnd()*5|0],3,null,22); }
     if (s.tick%20===0) this.regrow(); if (s.surv&&s.tick%20===0&&!s.over) this.siege();
     this.count();
     if (s.tick%10===0) { const alive=new Set(); s.players.forEach((P,p)=>{ if (P.wild) return; if (!P.dead&&!P.horde&&!s.blds.some(b=>b.p===p&&b.type==='town'&&b.done)) this.fallen(p); if (!P.dead) alive.add(P.team); }); if (alive.size<2) { s.over=1; s.winner=alive.size?[...alive][0]:-1; } }
@@ -509,10 +535,11 @@ class World {
   /* ---------- wildlife ---------- */
   pack(kind,x,y,n) { const p=this.s.players.findIndex(P=>P.wild), S=this.slots(p,x,y,n,0); for (let i=0;i<n;i++) { const u=this.addU(p,kind,S[i][0],S[i][1]); u.vx=u.x; u.vy=u.y; u.wx=x; u.wy=y; } }
   wild(kind,n,h,a,b) { const s=this.s; for (let t=0;t<80;t++) { let x,y; if (h) { const [i,j]=ring(()=>this.rnd()), d=a+this.rnd()*(b-a); x=h[0]+1+i*d; y=h[1]+1+j*d; } else { x=3+this.rnd()*(N-6); y=3+this.rnd()*(N-6); } if (x<3||y<3||x>N-4||y>N-4) continue; const i=(y|0)*N+(x|0); if (s.terr[i]!==0||s.res[i]||s.occ[i]||s.homes.some(q=>hypot(x-q[0]-1,y-q[1]-1)<a)||s.blds.some(q=>this.dB(x,y,q)<11)) continue; this.pack(kind,x,y,n); return true; } return false; }
-  stock() { const s=this.s, area=N*N/4096, Q=k=>Math.min(16,Math.round(area*k)); s.players.forEach((P,p)=>{ if (!P.empty&&!P.horde&&!P.wild) this.wild('deer',4,s.homes[p],14,21); }); for (let i=0;i<Q(.9);i++) this.wild('deer',3+(this.rnd()*3|0),null,20); for (let i=0;i<Q(.5);i++) this.wild('boar',1,null,20); for (let i=0;i<Q(.4);i++) this.wild('wolf',2+(this.rnd()*2|0),null,32); s.herd=s.units.filter(u=>u.type==='deer').length; this.count(); }
+  stock() { const s=this.s, area=N*N/4096, Q=(k,m)=>Math.min(m||26,Math.round(area*k)), herd=(k,n,a,b,c)=>{ for (let i=0;i<n;i++) this.wild(k,a+(this.rnd()*b|0),null,c); }; s.players.forEach((P,p)=>{ if (P.empty||P.horde||P.wild) return; this.wild('deer',4,s.homes[p],14,21); this.wild('hare',3,s.homes[p],13,19); });
+    herd('deer',Q(.55),3,3,20); herd('hare',Q(.4),2,3,18); herd('goat',Q(.35),3,2,22); herd('elk',Q(.3),2,2,26); herd('boar',Q(.35),1,2,22); herd('aurochs',Q(.2,16),1,2,30); herd('wolf',Q(.35,22),2,2,34); herd('bear',Q(.22,16),1,1,34); herd('lynx',Q(.2,14),1,1,30); s.herd=s.units.filter(u=>U[u.type].shy).length; this.count(); }
   beast(u) { const s=this.s, D=U[u.type]; if (u.tg) { const t=this.m.get(u.tg); if (!t||t.hp<=0||t.on||u.ok===0||hypot(u.x-u.wx,u.y-u.wy)>20||hypot(u.x-t.x,u.y-t.y)>13) { u.tg=0; u.o='idle'; u.path=null; u.need=null; u.ok=1; u.rest=80; u.vx=u.wx; u.vy=u.wy; } else { u.o='atk'; this.fight(u,t); return; } } u.path=null; u.need=null; u.o='idle'; if (u.rest>0) u.rest--; if (u.run>0) u.run--;
-    if ((s.tick+u.id)%8===0) { const hit=s.tick-(u.ht||-999)<60, R=u.type==='wolf'?5.5+this.sky().night*4.5:u.type==='boar'?(hit?7:0):hit?9:3; let near=null,bd=R,m=0; if (R) for (const e of s.units) { if (s.players[e.p].wild||e.hp<=0||ship(e)||e.on) continue; const d=hypot(e.x-u.x,e.y-u.y); if (d<7&&mil(e)) m++; if (d<bd) { bd=d; near=e; } }
-      if (near) { if (u.type==='deer') { const l=bd||1, a=(u.x-near.x)/l, b=(u.y-near.y)/l, k=this.rnd()-.5; u.vx=clamp(u.x+(a-b*k)*7,2,N-2); u.vy=clamp(u.y+(b+a*k)*7,2,N-2); u.run=45; u.wx=u.wx*.7+u.vx*.3; u.wy=u.wy*.7+u.vy*.3; } else if (!(u.rest>0)&&(hit||m<4)) { u.tg=near.id; u.ok=1; return; } }
+    if ((s.tick+u.id)%8===0) { const hit=s.tick-(u.ht||-999)<60, R=u.type==='wolf'?5.5+this.sky().night*4.5:D.near?D.near+(hit?5:0):!D.shy?(hit?7:0):hit?9:3; let near=null,bd=R,m=0; if (R) for (const e of s.units) { if (s.players[e.p].wild||e.hp<=0||ship(e)||e.on) continue; const d=hypot(e.x-u.x,e.y-u.y); if (d<7&&mil(e)) m++; if (d<bd) { bd=d; near=e; } }
+      if (near) { if (D.shy) { const l=bd||1, a=(u.x-near.x)/l, b=(u.y-near.y)/l, k=this.rnd()-.5; u.vx=clamp(u.x+(a-b*k)*7,2,N-2); u.vy=clamp(u.y+(b+a*k)*7,2,N-2); u.run=45; u.wx=u.wx*.7+u.vx*.3; u.wy=u.wy*.7+u.vy*.3; } else if (!(u.rest>0)&&(hit||m<4)) { u.tg=near.id; u.ok=1; return; } }
       else if (!(u.run>0)&&this.rnd()<.05) { const [a,b]=ring(()=>this.rnd()), k=1+this.rnd()*4; u.vx=clamp(u.wx+a*k,2,N-2); u.vy=clamp(u.wy+b*k,2,N-2); } }
     const dx=u.vx-u.x, dy=u.vy-u.y, d=hypot(dx,dy); if (d<.15) return; const v=Math.min(d,D.speed*(u.run>0||u.rest>0?1:.3)/TPS); u.act=1; if (Math.abs(dx)>.05) u.f=dx>0?1:-1; if (!this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)) { const k=(u.id&1)?1:-1; if (!this.tryMove(u,u.x-dy/d*v*k,u.y+dx/d*v*k)) { u.vx=u.x; u.vy=u.y; u.run=0; } } }
   /* survival: the horde comes in growing waves from beyond the fields */
@@ -547,6 +574,8 @@ class World {
     if (u.type==='siegetower') { this.tower(u); return; }
     if (U[u.type].heal&&!this.wet(u)) { if (u.o==='idle') { this.tend(u); return; } if (u.o==='amove'||u.o==='move') { if (this.tend(u)&&u.o==='amove') { u.path=null; return; } if (!u.path&&!u.need) { if (hypot(u.x-u.tx,u.y-u.ty)<1.5) { this.clear(u); return; } this.go(u,u.tx|0,u.ty|0,u.tx|0,u.ty|0,0); } if (this.walk(u)) this.clear(u); else this.jam(u); return; } if (u.o!=='idle') this.clear(u); return; } const D=U[u.type], look=(s.tick+u.id)%8===0;
     switch (u.o) {
+    case 'board': { const t=this.m.get(u.tg); if (!t||t.hp<=0||this.room(t)<this.bulk(u)) { this.clear(u); return; } if (hypot(t.x-u.x,t.y-u.y)<=2.7) { if (this.aboard(t,u)) return; } if (this.walk(u)&&!u.need&&(s.tick+u.id)%20===0) { if (++u.cl>45) { this.clear(u); return; } const q=t.o==='move'||t.o==='ferry'?[t.tx,t.ty]:[t.x,t.y]; if (t.o!=='ferry') this.go(u,q[0]|0,q[1]|0,q[0]|0,q[1]|0,1); } return; }
+    case 'ferry': if (this.walk(u)&&!u.need) { if (this.ashore(u)) { this.clear(u); } else { this.clear(u); } } else this.jam(u); return;
     case 'idle': if (mil(u)&&look) { const t=this.acquire(u,D.sight); if (t) { u.o='auto'; u.tg=t; return; } }
       if (u.fk&&u.qx>0) { const dx=u.qx-u.x, dy=u.qy-u.y, d=hypot(dx,dy); if (d>.12&&d<4) { const v=Math.min(d,D.speed*.6/TPS); if (this.tryMove(u,u.x+dx/d*v,u.y+dy/d*v)&&d>.45) u.act=1; } else if (d>=4) u.qx=-1; } return;   // jostled out of the ranks: step back in
     case 'auto': { const t=this.m.get(u.tg); if (!t||t.hp<=0||hypot(u.x-u.hx,u.y-u.hy)>10) { const n=t&&t.hp>0?0:this.acquire(u,D.sight); if (n) { u.tg=n; u.path=null; return; } const hx=u.hx,hy=u.hy; this.clear(u); if (hypot(u.x-hx,u.y-hy)>1.5) { u.o='move'; u.tx=u.hx=hx; u.ty=u.hy=hy; this.go(u,hx|0,hy|0,hx|0,hy|0,0); } return; } this.fight(u,t); return; }
@@ -585,7 +614,7 @@ class World {
     if (this.walk(u)&&!u.need) { u.try=(u.try||0)+1; if (u.try>4) { this.clear(u); return; } const i=this.findRes(u.lk,u.x,u.y,u.type==='fisher'?26:12,u.p,this.dom(u)); if (i>=0) { const t=u.try; this.toRes(u,i); u.try=t; } else this.clear(u); } }
   drops(u) { return u.type==='fisher'?q=>q.done&&q.type==='dock':q=>q.done&&B[q.type].drop; }
   home(u) { u.cn=Math.min(this.bag(u),u.cn); const b=this.near(u.p,u.x,u.y,this.drops(u)); if (!b) { this.clear(u); return; } u.ph=1; u.dr=b.id; this.goB(u,b); }
-  more(u) { if (u.lk===6) { const i=this.findRes(6,u.x,u.y,9,u.p); if (i<0) { let t=null,bd=20; for (const e of this.s.units) if (e.type==='deer'&&e.hp>0) { const d=hypot(e.x-u.x,e.y-u.y); if (d<bd) { bd=d; t=e; } } if (t&&u.cn<1) { this.clear(u); u.lk=6; u.o='atk'; u.tg=t.id; return; } } } if (u.lk>0&&u.lk<9) { const x=u.tr>=0?u.tr%N+.5:u.x, y=u.tr>=0?(u.tr/N|0)+.5:u.y; const i=this.findRes(u.lk,x,y,u.type==='fisher'?26:12,u.p,this.dom(u)); if (i>=0) { this.toRes(u,i); return; } }
+  more(u) { if (u.lk===6) { const i=this.findRes(6,u.x,u.y,9,u.p); if (i<0) { let t=null,bd=20; for (const e of this.s.units) if (U[e.type].shy&&e.hp>0) { const d=hypot(e.x-u.x,e.y-u.y); if (d<bd) { bd=d; t=e; } } if (t&&u.cn<1) { this.clear(u); u.lk=6; u.o='atk'; u.tg=t.id; return; } } } if (u.lk>0&&u.lk<9) { const x=u.tr>=0?u.tr%N+.5:u.x, y=u.tr>=0?(u.tr/N|0)+.5:u.y; const i=this.findRes(u.lk,x,y,u.type==='fisher'?26:12,u.p,this.dom(u)); if (i>=0) { this.toRes(u,i); return; } }
     if (u.lk===9||u.lk===2) { const g=this.near(u.p,u.x,u.y,q=>q.type==='farm'&&q.done&&!(q.wk&&this.m.get(q.wk)),14); if (g) { const c=u.cn; this.clear(u); u.cn=c; this.toFarm(u,g); return; } }
     if (u.cn>0) { this.home(u); return; } this.clear(u); }
   spread() { const s=this.s, cell=new Map(); for (const u of s.units) { if (u.act===3||u.on) continue; const k=(u.y|0)*N+(u.x|0); let a=cell.get(k); if (!a) cell.set(k,a=[]); a.push(u); }
@@ -605,7 +634,7 @@ class World {
   /* ---------- computer player: plays through the same commands as a person ---------- */
   think(p) {
     const s=this.s, P=s.players[p], A=P.ai, D=DIFF[A.d], sec=s.tick/TPS; const mine=s.blds.filter(b=>b.p===p), town=mine.find(b=>b.type==='town'&&b.done); if (!town) return;
-    const tx=town.x+1.5, ty=town.y+1.5, ix=tx<N/2?1:-1, iy=ty<N/2?1:-1, V=[], M=[], S=[], F=[], Z=this.zones(), hz=Z.land[(town.y+1)*N+town.x+1]; const Q=[]; this.hv=false; for (const u of s.units) if (u.p===p) (u.type==='fisher'?F:!mil(u)?V:ship(u)?S:u.on||u.o==='man'?Q:M).push(u);
+    const tx=town.x+1.5, ty=town.y+1.5, ix=tx<N/2?1:-1, iy=ty<N/2?1:-1, V=[], M=[], S=[], F=[], TR=[], Z=this.zones(), hz=Z.land[(town.y+1)*N+town.x+1]; const Q=[]; this.hv=false; for (const u of s.units) if (u.p===p) (u.type==='fisher'?F:u.type==='transport'?TR:!mil(u)?V:ship(u)?S:u.on||u.o==='man'?Q:M).push(u);
     const cnt={}, open=mine.filter(b=>!b.done&&!B[b.type].wall); for (const b of mine) cnt[b.type]=(cnt[b.type]||0)+1; const av=P.res.slice();
     const want=c=>{ const ok=c.every((v,i)=>!v||av[i]>=v); for (let i=0;i<4;i++) av[i]-=c[i]; return ok; };
     const cmd=c=>{ c.p=p; return this.apply(c); }; const lost=A.hd&&!mine.some(b=>b.type==='dock')&&A.d!=='peaceful'; { const d=mine.find(b=>b.type==='dock'); if (d) A.at=[d.x,d.y]; else if (A.at) { (A.sunk=A.sunk||[]).push(A.at); if (A.sunk.length>4) A.sunk.shift(); A.at=0; A.noDock=s.tick+500; } } if (lost) want(B.dock.cost);   // a sunk harbour comes before anything else
@@ -615,12 +644,12 @@ class World {
     // builders
     const builder=(x,y)=>{ let r=null,bd=1e9; for (const u of V) if (u.o!=='build') { const d=hypot(u.x-x,u.y-y)+(u.o==='idle'?-6:0)+(u.cn>5?2:0); if (d<bd) { bd=d; r=u; } } return r; };
     const raid=A.hd?s.units.filter(e=>ship(e)&&mil(e)&&this.foe(e.p,p)):[]; const place=(type,cx,cy,r0,r1,gap)=>{ if (open.length>2||!want(B[type].cost)) return false; const w=B[type].w, st=this.rnd()*8|0; for (let r=r0;r<=r1;r++) for (let q=0;q<r*8;q++) { const t=(q+st*r)%(r*8), side=t/(2*r)|0, k=t%(2*r)-r; const x=Math.round(cx-w/2)+(side===0?k:side===1?r:side===2?-k:-r), y=Math.round(cy-w/2)+(side===0?-r:side===1?k:side===2?r:-k);
-        if (!this.canPlace(type,x,y)) continue; if (!P.dock&&type!=='dock'&&Z.land[y*N+x]!==hz) continue; if (type==='dock') { if (A.hd&&(raid.some(e=>hypot(e.x-x,e.y-y)<13)||(A.sunk||[]).some(q=>hypot(q[0]-x,q[1]-y)<9))) continue; let home=false; for (let j=-1;j<=w&&!home;j++) for (let i=-1;i<=w;i++) if (Z.land[(y+j)*N+x+i]===hz) { home=true; break; } if (!home) continue; } let ok=true; if (gap) for (let j=-1;j<=w&&ok;j++) for (let i=-1;i<=w;i++) { const a=(y+j)*N+x+i; if (s.occ[a]||s.res[a]) { ok=false; break; } } if (!ok) continue;
+        if (!this.canPlace(type,x,y)) continue; if (type!=='dock'&&!B[type].camp&&Z.land[y*N+x]!==hz) continue; if (type==='dock') { if (A.hd&&(raid.some(e=>hypot(e.x-x,e.y-y)<13)||(A.sunk||[]).some(q=>hypot(q[0]-x,q[1]-y)<9))) continue; let home=false; for (let j=-1;j<=w&&!home;j++) for (let i=-1;i<=w;i++) if (Z.land[(y+j)*N+x+i]===hz) { home=true; break; } if (!home) continue; } let ok=true; if (gap) for (let j=-1;j<=w&&ok;j++) for (let i=-1;i<=w;i++) { const a=(y+j)*N+x+i; if (s.occ[a]||s.res[a]) { ok=false; break; } } if (!ok) continue;
         const u=builder(x,y); if (!u) return false; const ids=[u.id]; if (w>=3) { const v=V.find(e=>e!==u&&e.o!=='build'&&hypot(e.x-x,e.y-y)<12); if (v) ids.push(v.id); if (type==='castle') for (const e of V) if (ids.length<5&&!ids.includes(e.id)&&e.o!=='build') ids.push(e.id); } return cmd({t:'build',ids,b:type,x,y}); } return false; };
     for (const b of open) if (!V.some(u=>u.o==='build'&&u.tg===b.id)&&!V.some(u=>u.o==='build'&&hypot(u.x-b.x,u.y-b.y)<6)) { const u=builder(b.x,b.y); if (u) cmd({t:'target',ids:[u.id],id:b.id}); }
     // workers
     const share=[[.56,.44,0,0],[.44,.32,.06,.18],[.4,.24,.12,.24],[.4,.22,.1,.28]][P.age], has=[0,0,0,0], work=V.filter(u=>u.o!=='build'); if (D.walls&&!A.ring&&P.age>=1&&V.length>14) { share[STONE]+=.11; share[FOOD]-=.05; share[WOOD]-=.06; } for (const u of work) if (u.o==='gather') has[u.cr]++;
-    const send=(u,r)=>{ if (r===FOOD) { const i=this.findRes(2,tx,ty,13,p); if (s.herd&&V.filter(v=>v.lk===6||(v.o==='atk'&&v.tg)).length<4) { const j=this.findRes(6,tx,ty,26,p); if (j>=0) return cmd({t:'gather',ids:[u.id],i:j}); let t=null,bd=22; for (const e of s.units) if (e.type==='deer') { const d=hypot(e.x-tx,e.y-ty); if (d<bd&&(P.dock||Z.land[(e.y|0)*N+(e.x|0)]===hz)) { bd=d; t=e; } } if (t) return cmd({t:'target',ids:[u.id],id:t.id}); } if (i>=0&&V.filter(v=>v.o==='gather'&&v.lk===2).length<6) return cmd({t:'gather',ids:[u.id],i}); const f=mine.find(b=>b.type==='farm'&&b.done&&!(b.wk&&this.m.get(b.wk))); if (f) return cmd({t:'target',ids:[u.id],id:f.id});
+    const send=(u,r)=>{ if (r===FOOD) { const i=this.findRes(2,tx,ty,13,p); if (s.herd&&V.filter(v=>v.lk===6||(v.o==='atk'&&v.tg)).length<4) { const j=this.findRes(6,tx,ty,26,p); if (j>=0) return cmd({t:'gather',ids:[u.id],i:j}); let t=null,bd=22; for (const e of s.units) if (U[e.type].shy) { const d=hypot(e.x-tx,e.y-ty); if (d<bd&&(Z.land[(e.y|0)*N+(e.x|0)]===hz)) { bd=d; t=e; } } if (t) return cmd({t:'target',ids:[u.id],id:t.id}); } if (i>=0&&V.filter(v=>v.o==='gather'&&v.lk===2).length<6) return cmd({t:'gather',ids:[u.id],i}); const f=mine.find(b=>b.type==='farm'&&b.done&&!(b.wk&&this.m.get(b.wk))); if (f) return cmd({t:'target',ids:[u.id],id:f.id});
         if (open.filter(b=>b.type==='farm').length<2) return place('farm',tx,ty,3,8,0); return false; }
       const k=r===WOOD?1:r===GOLD?3:4; let i=this.findRes(k,tx,ty,44,p); const st=mine.filter(b=>B[b.type].drop&&b.done); let bd=1e9; for (const b of st) { const j=this.findRes(k,b.x+1,b.y+1,6,p); if (j>=0) { const d=this.dB(j%N,j/N|0,b)+hypot(b.x-tx,b.y-ty)*.1; if (d<bd) { bd=d; i=j; } } } return i>=0&&cmd({t:'gather',ids:[u.id],i}); };
     const lack=()=>{ let b=0,bv=-1e9; for (let r=0;r<4;r++) { const v=share[r]*work.length-has[r]; if (v>bv) { bv=v; b=r; } } return b; };
@@ -635,8 +664,12 @@ class World {
     const bar=mine.filter(b=>b.done&&!b.q.length); if (!cnt.barracks&&V.length>=9) place('barracks',tx,ty,5,15,1);
     if (P.age<3&&!P.busy.age&&!foe&&V.length>=[13,20,26][P.age]*Math.min(1,D.vills/28)&&(P.age<1||M.length>=(D.soft?[0,4,7]:[0,8,16])[P.age])) train(town,'age');
     // sea
-    { const far=s.map==='islands'?24:Math.round(24+N*.17), isle=s.map==='islands'||!s.blds.some(b=>b.type==='town'&&this.foe(b.p,p)&&Z.land[(b.y+1)*N+b.x+1]===hz), docks=mine.filter(b=>b.type==='dock'), dk=docks.find(b=>b.done); if (dk) A.hd=1; if (lost) av[WOOD]+=B.dock.cost[1]; if (!docks.length&&!(A.noDock>s.tick)&&(V.length>=(isle?8:13)&&(isle||cnt.barracks)&&A.d!=='beginner'||isle&&V.length>=7)) { if (P.res[WOOD]>=B.dock.cost[1]) { const had=av[WOOD]>=B.dock.cost[1]&&open.length<=2; if (!place('dock',tx,ty,4,far,0)&&had) A.noDock=s.tick+(isle?400:6000); } else want(B.dock.cost); }
-      if (dk&&dk.q.length<2) { const fish=this.findRes(5,dk.rx,dk.ry,16,p,2)>=0, most=Math.min(isle?7:5,Math.round(D.vills/5)); if (fish&&F.length+dk.q.length<most) train(dk,'fisher'); else { let foeShips=0; for (const e of s.units) if (this.foe(e.p,p)&&ship(e)&&mil(e)) foeShips++; const cap=(D.soft?1:2)+P.age*(isle?2:1)+Math.min(5,foeShips); if (P.age>=1&&M.length>(isle?3:8)&&S.length<cap) { const o=['galley','fireship','siegeship'].filter(k=>this.item(p,k).ok&&(k!=='fireship'||foeShips)); if (o.length) train(dk,o[this.rnd()*o.length|0]); } else if (F.length>2&&this.item(p,'nets').ok) train(dk,'nets'); else if (S.length>2&&this.item(p,'hulls').ok) train(dk,'hulls'); } }
+    const enemyT=s.blds.filter(b=>b.type==='town'&&this.foe(b.p,p)), sameL=enemyT.filter(b=>Z.land[(b.y+1)*N+b.x+1]===hz);
+    if (sameL.length&&s.tick>(A.ck||0)) { A.ck=s.tick+900; const g=ty+(ty<N/2?3:-3)|0; A.blk=sameL.every(b=>!this.astar(p,tx,g,b.x,b.y,b.x+2,b.y+2,1,0).ok)?1:0; }   // the same land, but is there a way through?
+    const apart=!sameL.length||!!A.blk;
+    if (apart&&!D.soft0) this.span2(p,A,D,Z,hz,tx,ty,V,cmd,sec);
+    { const far=s.map==='islands'?24:Math.round(24+N*.17), isle=apart, docks=mine.filter(b=>b.type==='dock'), dk=docks.find(b=>b.done); if (dk) A.hd=1; if (lost) av[WOOD]+=B.dock.cost[1]; if (!docks.length&&!(A.noDock>s.tick)&&(V.length>=(isle?8:13)&&(isle||cnt.barracks)&&A.d!=='beginner'||isle&&V.length>=7)) { if (P.res[WOOD]>=B.dock.cost[1]) { const had=av[WOOD]>=B.dock.cost[1]&&open.length<=2; if (!place('dock',tx,ty,4,far,0)&&had) A.noDock=s.tick+(isle?400:6000); } else want(B.dock.cost); }
+      if (dk&&dk.q.length<2) { const wantT=apart&&sec>D.first*.6&&M.length>=Math.min(5,A.wave)?Math.min(4,Math.ceil(Math.min(M.length,46)/12)):0; const fish=this.findRes(5,dk.rx,dk.ry,16,p,2)>=0, most=Math.min(isle?7:5,Math.round(D.vills/5)); if (TR.length+dk.q.filter(k=>k==='transport').length<wantT&&F.length>1) train(dk,'transport'); else if (fish&&F.length+dk.q.length<most) train(dk,'fisher'); else { let foeShips=0; for (const e of s.units) if (this.foe(e.p,p)&&ship(e)&&mil(e)) foeShips++; const cap=(D.soft?1:2)+P.age*(isle?2:1)+Math.min(5,foeShips); if (P.age>=1&&M.length>(isle?3:8)&&S.length<cap) { const o=['galley','fireship','siegeship'].filter(k=>this.item(p,k).ok&&(k!=='fireship'||foeShips)); if (o.length) train(dk,o[this.rnd()*o.length|0]); } else if (F.length>2&&this.item(p,'nets').ok) train(dk,'nets'); else if (S.length>2&&this.item(p,'hulls').ok) train(dk,'hulls'); } }
       for (const u of F) if (u.o==='idle') { const i=this.findRes(5,u.x,u.y,30,p,2); if (i>=0) cmd({t:'gather',ids:[u.id],i}); } }
     // army
     const threat={inf:0,arc:0,cav:0}; { let n=0; for (const e of s.units) if (mil(e)&&this.foe(e.p,p)) { const c=U[e.type].cls; if (c in threat) { threat[c]++; n++; } } if (n) for (const c in threat) threat[c]*=3/n; }
@@ -676,12 +709,20 @@ class World {
     // war
     if (foe) { const ids=M.concat(S).filter(u=>(u.o==='idle'||u.o==='move')||(A.att&&hypot(u.x-tx,u.y-ty)<20&&u.o!=='amove')).map(u=>u.id); if (ids.length) cmd({t:'move',ids,x:foe.x,y:foe.y,a:1}); }
     if (!foe&&!A.att&&M.length>7&&s.tick%100<D.every) for (let q=0;q<s.players.length;q++) { const F=s.players[q]; if (q===p||F.dead||F.wild||F.team!==P.team||!F.hitT||s.tick-F.hitT>200) continue; const e=s.units.find(e=>this.foe(e.p,p)&&mil(e)&&hypot(e.x-F.hitX,e.y-F.hitY)<10); if (e) { const ids=M.filter(u=>u.o==='idle').map(u=>u.id); if (ids.length>4) cmd({t:'move',ids,x:e.x,y:e.y,a:1}); break; } }
-    if (A.att) A.last=sec; if (!s.surv&&!A.att&&!foe&&sec>D.first*(.68+N/330)&&(M.length>=A.wave||(M.filter(u=>!U[u.type].heal).length>=6&&sec-(A.last||D.first*(.68+N/330))>240))) { A.att=1; A.start=M.length; A.go=1; }
-    if (A.att&&!A.rest) { let t=null,bd=1e9, cx=0,cy=0; for (const u of M) { cx+=u.x; cy+=u.y; } cx/=M.length||1; cy/=M.length||1; for (const b of s.blds) if (this.foe(b.p,p)&&!B[b.type].wall&&!B[b.type].camp&&b.type!=='farm'&&(P.dock||Z.land[(b.y+(b.w>>1))*N+b.x+(b.w>>1)]===hz)) { const d=hypot(b.x-cx,b.y-cy)-(b.type==='town'?6:0); if (d<bd) { bd=d; t=b; } }
-      if (M.length<A.start*.3||!t) { A.att=0; A.wave=Math.min(D.army-5,A.wave+D.grow); cmd({t:'move',ids:M.map(u=>u.id),x:tx+ix*4,y:ty+iy*4}); }
-      else { const ids=M.concat(S).filter(u=>u.o==='idle'&&!u.fg).map(u=>u.id), c={t:'move',ids,x:t.x+t.w/2,y:t.y+t.w+.6,a:1}; if (D.form&&A.go) c.f=D.form; A.go=0; if (ids.length) cmd(c); } }
+    if (A.att) A.last=sec; if (!s.surv&&!A.att&&!foe&&sec>D.first*(.68+Math.min(N,300)/330)&&(M.length>=A.wave||(M.filter(u=>!U[u.type].heal).length>=6&&sec-(A.last||D.first*(.68+Math.min(N,300)/330))>240))) { A.att=1; A.start=M.length; A.go=1; }
+    if (A.att&&!A.rest) { const zone=u=>Z.land[(u.y|0)*N+(u.x|0)], G=new Map(), foes=s.blds.filter(b=>this.foe(b.p,p)&&!B[b.type].wall&&!B[b.type].camp&&!B[b.type].span&&b.type!=='farm'); for (const u of M) { const z=zone(u); if (!G.has(z)) G.set(z,[]); G.get(z).push(u); }
+      const pick=(x,y,ok)=>{ let t=null,bd=1e9; for (const b of foes) if (!ok||ok(b)) { const d=hypot(b.x-x,b.y-y)-(b.type==='town'?6:0); if (d<bd) { bd=d; t=b; } } return t; }, mid=L=>{ let x=0,y=0; for (const u of L) { x+=u.x/L.length; y+=u.y/L.length; } return [x,y]; }, aboard=TR.reduce((n,t)=>n+(t.cg?t.cg.length:0),0);
+      if (M.length+aboard<A.start*.3||!foes.length) { A.att=0; A.wave=Math.min(D.army-5,A.wave+D.grow); cmd({t:'move',ids:M.map(u=>u.id),x:tx+ix*4,y:ty+iy*4}); }
+      else { for (const [z,L] of G) { const [cx,cy]=mid(L), t=A.blk&&z===hz&&hypot(cx-tx,cy-ty)<45?null:pick(cx,cy,b=>Z.land[(b.y+(b.w>>1))*N+b.x+(b.w>>1)]===z), I=L.filter(u=>u.o==='idle'&&!u.fg); if (t) { if (!I.length) continue; const c={t:'move',ids:I.map(u=>u.id),x:t.x+t.w/2,y:t.y+t.w+.6,a:1}; if (D.form&&A.go) c.f=D.form; A.go=0; cmd(c); } else if (I.length>2||z===hz) { const free=TR.filter(q=>q.o==='idle'&&this.room(q)>1); if (free.length&&I.length) cmd({t:'board',ids:I.map(u=>u.id),id:free.length===1?free[0].id:undefined}); } }
+        const full=TR.filter(q=>q.cg&&q.cg.length&&q.o!=='ferry'); if (full.length) { const coming=M.some(u=>u.o==='board'); if (!A.sail) A.sail=s.tick; if ((!coming||s.tick-A.sail>900)&&s.tick-A.sail>160) { const [cx,cy]=mid(full), t=pick(cx,cy); if (t) { cmd({t:'move',ids:full.map(q=>q.id),x:t.x+t.w/2,y:t.y+t.w+.6,a:1}); if (S.length) cmd({t:'move',ids:S.map(u=>u.id),x:t.x+t.w/2,y:t.y+t.w+.6,a:1}); } A.sail=0; } } else A.sail=0;
+        const I=S.filter(u=>u.o==='idle'); if (I.length&&!full.length) { const [cx,cy]=mid(I), t=pick(cx,cy); if (t) cmd({t:'move',ids:I.map(u=>u.id),x:t.x+t.w/2,y:t.y+t.w+.6,a:1}); } } }
     else if (!foe&&!A.rest) { const gx=tx+ix*5, gy=ty+iy*5, ids=M.filter(u=>u.o==='idle'&&hypot(u.x-gx,u.y-gy)>7).map(u=>u.id); if (ids.length) cmd({t:'move',ids,x:gx,y:gy}); }
   }
+  /* a computer player looks for the narrowest water between its land and the rest, and bridges it */
+  span2(p,A,D,Z,hz,tx,ty,V,cmd,sec) { const s=this.s, P=s.players[p]; if (A.d==='peaceful'||sec<D.first*.45||s.tick<(A.br||0)||P.res[WOOD]<170||V.length<8) return; A.br=s.tick+700; if (s.blds.some(b=>b.p===p&&B[b.type].span&&!b.done)) return; let best=null,bv=1e9; const C=[], foes=s.blds.filter(b=>b.type==='town'&&this.foe(b.p,p)), R=Math.min(110,N*.34), most=Math.min(20,Math.floor(P.res[WOOD]/16)-1);
+    for (let y=Math.max(3,ty-R|0);y<Math.min(N-4,ty+R);y++) for (let x=Math.max(3,tx-R|0);x<Math.min(N-4,tx+R);x++) { const i=y*N+x; if (Z.land[i]!==hz||s.terr[i]!==0||s.occ[i]||s.res[i]) continue; for (let k=0;k<4;k++) { const dx=DX[k],dy=DY[k], sx=dy?1:0, sy=dx?1:0; if (s.terr[(y+dy)*N+x+dx]!==1) continue; let n=0,a=x+dx,b=y+dy,ok=true; while (n<=most&&a>2&&b>2&&a<N-3&&b<N-3&&s.terr[b*N+a]===1) { if (s.terr[(b+sy)*N+a+sx]!==1&&n>0&&s.terr[(b+sy)*N+a+sx]!==0) ok=false; n++; a+=dx; b+=dy; } if (!ok||n>most||n<2) continue; const e=b*N+a, z=Z.land[e]; if (!z||(z===hz&&!A.blk)||s.terr[e]!==0||s.res[e]||s.occ[e]||Z.size[z]<200) continue; let fd=1e9, same=false; for (const f of foes) { fd=Math.min(fd,hypot(f.x-a,f.y-b)); if (Z.land[(f.y+1)*N+f.x+1]===z) same=true; } const v=n*4+hypot(x-tx,y-ty)*.3+fd*.35-(same?45:0); if (v<bv+25) { C.push([v,x,y,dx,dy,sx,sy,n,a,b,z]); if (v<bv) bv=v; } } }
+    C.sort((q,w)=>q[0]-w[0]||q[1]-w[1]||q[2]-w[2]); this.hv=false; const g0=ty+(ty<N/2?3:-3)|0; for (let q=0,t=0;q<C.length&&t<7&&!best;q+=q<8?2:Math.ceil(C.length/8),t++) { const [,x,y,,,,,n,a,b,z]=C[q]; if (!this.astar(p,tx,g0,x,y,x,y,0,0).ok) continue; const f=foes.find(f=>Z.land[(f.y+1)*N+f.x+1]===z); if (f&&!this.astar(p,a,b,f.x,f.y,f.x+2,f.y+2,1,0).ok) continue; best=C[q].slice(1); }
+    if (!best) { A.br=s.tick+3000; return; } const [x,y,dx,dy,sx,sy,n]=best, T=[]; for (let q=1;q<=n;q++) for (const w of [0,1]) { const k=(y+dy*q+sy*w)*N+x+dx*q+sx*w; if (s.terr[k]===1) T.push(k); } const W=V.filter(u=>u.o!=='build').sort((a,b)=>hypot(a.x-x,a.y-y)-hypot(b.x-x,b.y-y)||a.id-b.id).slice(0,3).map(u=>u.id); if (W.length&&cmd({t:'wall',b:'bridge',ids:W,tiles:T.slice(0,40)})) A.br=s.tick+2400; }
   /* fingerprint for spotting devices that have drifted apart */
   hash() { let h=2166136261; const f=v=>{ h=Math.imul(h^(v*4096|0),16777619); }; f(this.s.tick); for (const P of this.s.players) P.res.forEach(f); for (const u of this.s.units) { f(u.id); f(u.x); f(u.y); f(u.hp); } for (const b of this.s.blds) { f(b.id); f(b.hp); f(b.qt); } return h>>>0; }
 }
@@ -710,7 +751,7 @@ function gen(seed, cfg, tries=0) {
   const isles=map==='islands'; const high=field(N>100?17:13), low=field(N>100?15:12), wood=field(9);
   if (isles) { const rank=new Float64Array(NN), o=Array.from({length:NN},(_,i)=>i).sort((a,b)=>low[a]-low[b]||a-b); o.forEach((i,k)=>{ rank[i]=k&&low[i]===low[o[k-1]]?rank[o[k-1]]:k/NN; }); const R1=9+N*.098; for (let y=0;y<N;y++) for (let x=0;x<N;x++) { const d=home(x,y), v=rank[y*N+x], rr=R1*(.84+.34*v); let d2=1e9, seen1=false; for (const h of homes) { const q=hypot(x-h[0]-1,y-h[1]-1); if (q===d&&!seen1) seen1=true; else d2=Math.min(d2,q); } const edge=Math.min(x,y,N-1-x,N-1-y); if (d<rr&&d2-d>4) continue; if (d2-d<=4||d<rr+4.2||v<.66||edge<2) s.terr[y*N+x]=1; } }
   top(high,pM,(x,y,i)=>home(x,y)>13&&!s.terr[i],(x,y)=>set(x,y,2)); top(low,pL,(x,y,i)=>!s.terr[i]&&inside(x,y,2)&&home(x,y)>12,(x,y)=>set(x,y,1));
-  const fords=[], treasure=[];
+  const fords=[], treasure=[], ice=[];
   // the great waterway: one broad channel that passes near every town and joins the lakes, rivers and seas together
   const landing=[]; { const wide=(GREAT[map]||2)+Math.min(1,(N-64)/96)*.8, lie=field(N>100?22:15), quay=[];
     // cheapest winding course through the low ground, using water that is already there and keeping clear of towns
@@ -721,27 +762,27 @@ function gen(seed, cfg, tries=0) {
       const lake=(cx,cy,r,isle,hc)=>{ const K=Math.ceil(r*1.45); for (let j=-K;j<=K;j++) for (let i=-K;i<=K;i++) { const x=Math.round(cx)+i,y=Math.round(cy)+j; if (!inside(x,y,0)) continue; const e=.6+lie[y*N+x]*.46, q=hypot(i,j)/r; if (q>=e||home(x,y)<=hc) continue; if (isle&&q<isle*e) { set(x,y,0); continue; } set(x,y,1); } };
       /* a broad river from one side of the land to the other, passing between two of the towns; one shallow crossing at most */
       const river=(shift,rad,ford)=>{ let a=R()*count|0,b=R()*count|0; if (a===b) b=(a+1)%count; const f=.5+(R()-.5)*shift, mx=homes[a][0]+1+(homes[b][0]-homes[a][0])*f, my=homes[a][1]+1+(homes[b][1]-homes[a][1])*f, tw=(R()-.5)*(.9+shift); let dx=-(homes[b][1]-homes[a][1]), dy=homes[b][0]-homes[a][0]; [dx,dy]=[dx-dy*tw,dy+dx*tw]; const l=hypot(dx,dy)||1; dx/=l; dy/=l; const M=[clamp(Math.round(mx),6,N-7),clamp(Math.round(my),6,N-7)], end=g=>{ let k=0; while (inside(M[0]+dx*g*(k+1),M[1]+dy*g*(k+1),4)&&k<N*2) k++; return [Math.round(M[0]+dx*g*k),Math.round(M[1]+dy*g*k)]; };
-        const p=end(1), q=end(-1), way=[...course(p,M),...course(M,q)]; for (const c of way) dig(c%N,c/N|0,rad*(.72+.36*lie[c])); for (const [x,y] of [p,q]) for (let k=0,ex=x<N/2?0:N-1,ey=y<N/2?0:N-1,side=Math.min(Math.abs(x-ex),Math.abs(y-ey))===Math.abs(x-ex);k<=8;k++) dig(side?x+(ex?k:-k):x,side?y:y+(ey?k:-k),rad); if (ford) { const c=way[Math.floor(way.length*(R()<.5?.12+R()*.2:.68+R()*.2))]; if (c!==undefined) fords.push([c%N,c/N|0,rad*1.15+2.2]); } };
+        const p=end(1), q=end(-1), way=[...course(p,M),...course(M,q)]; for (const c of way) dig(c%N,c/N|0,rad*(.72+.36*lie[c])); for (const [x,y] of [p,q]) for (let k=0,ex=x<N/2?0:N-1,ey=y<N/2?0:N-1,side=Math.min(Math.abs(x-ex),Math.abs(y-ey))===Math.abs(x-ex);k<=8;k++) dig(side?x+(ex?k:-k):x,side?y:y+(ey?k:-k),rad); for (let q=0;q<2;q++) { const c=way[Math.floor(way.length*(q?.12+R()*.2:.68+R()*.2))]; if (c!==undefined) fords.push([c%N,c/N|0,rad*1.15+2.2]); } };
       /* the sea along one side of the land */
       const coast=()=>{ const side=R()*4|0, D=N*(.13+R()*.1); for (let y=0;y<N;y++) for (let x=0;x<N;x++) { const e=side===0?x:side===1?y:side===2?N-1-x:N-1-y; if (e<D*(.45+lie[y*N+x]*.65)&&home(x,y)>14.5) set(x,y,1); } };
       const sea=(lo2,hi2)=>{ let best=null,bv=-1; for (let t=0;t<50;t++) { const x=N*(.12+R()*.76), y=N*(.12+R()*.76), d=home(x,y), v=Math.min(d,N*.3)+R()*N*.12; if (v>bv) { bv=v; best=[x,y,d]; } } const [x,y,d]=best, r=Math.min(N*(lo2+R()*(hi2-lo2)),Math.max(N*.13,d-9)), isle=r>17&&R()<.6?.3+R()*.12:0; lake(x,y,r,isle,14); if (isle) treasure.push([Math.round(x),Math.round(y)]); };
-      const W0=2.6+N*.0125, one=(sh)=>river(sh,W0*(.85+R()*.4),R()<.4), kinds={river:()=>one(.3),fork:()=>{ one(.2); one(.9); },sea:()=>{ sea(.22,.32); if (R()<.6) one(.7); },coast:()=>{ coast(); if (R()<.7) one(.4); },twins:()=>{ sea(.15,.22); sea(.15,.22); if (R()<.6) one(.4); },valley:()=>{ one(.3); sea(.14,.2); }};
+      const W0=2.6+N*.0125, one=(sh)=>river(sh,W0*(.85+R()*.4),1), kinds={river:()=>one(.3),fork:()=>{ one(.2); one(.9); },sea:()=>{ sea(.22,.32); if (R()<.6) one(.7); },coast:()=>{ coast(); if (R()<.7) one(.4); },twins:()=>{ sea(.15,.22); sea(.15,.22); if (R()<.6) one(.4); },valley:()=>{ one(.3); sea(.14,.2); }};
       const L={rivers:['fork','fork','valley','river'],lakes:['sea','twins','valley'],mountains:['river','valley','sea','fork']}[map]||['river','fork','sea','coast','twins','valley']; kinds[L[R()*L.length|0]]();
       for (let t=0,n=wet();n<goal&&t<60;t++) { const x=N*(.05+R()*.9), y=N*(.05+R()*.9), d=home(x,y), hc=13.5+R()*N*.05, r=Math.min(N*(.075+R()*.11),(d-hc)*1.05); if (r<Math.max(5.5,N*.04)) continue; lake(x,y,r,0,hc); n=wet(); } };
     if (!isles) bigWater();
     for (const h of homes) { let best=null,bv=1e9; for (let t=0;t<70;t++) { const [ax,ay]=ring(R), D=18.5+(isles?R()*2:R()*(2+R()*N*.15)), x=h[0]+1+ax*D, y=h[1]+1+ay*D; if (!inside(x,y,5)) continue; const other=homes.some(q=>q!==h&&hypot(x-q[0]-1,y-q[1]-1)<17); let wet=0; for (let k=0;k<8;k++) if (s.terr[Math.round(y+DY[k]*3)*N+Math.round(x+DX[k]*3)]===1) wet++; const v=lie[Math.round(y)*N+Math.round(x)]-wet*.12+(other?3:0); if (v<bv) { bv=v; best=[Math.round(x),Math.round(y)]; } } if (best) quay.push(best); }
-    const fords2=[], done=quay.slice(0,1), rest=quay.slice(1); while (rest.length) { let k=0,m=0,bd=1e9; done.forEach((a,i)=>rest.forEach((b,j)=>{ const d=hypot(a[0]-b[0],a[1]-b[1]); if (d<bd) { bd=d; k=i; m=j; } })); const way=course(done[k],rest[m]); let run=0, next=N*.1+R()*N*.06; const old=way.map(c=>s.terr[c]===1); way.forEach((c,i)=>{ dig(c%N,c/N|0,wide); run++; if (run>=next&&!old[i]&&way.length-i>7&&i>7) { fords2.push([c%N,c/N|0]); next+=N*.24; } }); done.push(rest.splice(m,1)[0]); }
+    const fords2=[], done=quay.slice(0,1), rest=quay.slice(1); while (rest.length) { let k=0,m=0,bd=1e9; done.forEach((a,i)=>rest.forEach((b,j)=>{ const d=hypot(a[0]-b[0],a[1]-b[1]); if (d<bd) { bd=d; k=i; m=j; } })); const way=course(done[k],rest[m]); let run=0, next=N*.1+R()*N*.06; const old=way.map(c=>s.terr[c]===1); way.forEach((c,i)=>{ dig(c%N,c/N|0,wide); run++; if (run>=next&&!old[i]&&way.length-i>7&&i>7) { fords2.push([c%N,c/N|0]); next+=Math.min(N*.24,60); } }); done.push(rest.splice(m,1)[0]); }
     for (const q of quay) { dig(q[0],q[1],5.2+wide*.25); for (let j=-10;j<=10;j++) for (let i=-10;i<=10;i++) if (inside(q[0]+i,q[1]+j,1)&&hypot(i,j)<10&&s.terr[(q[1]+j)*N+q[0]+i]===2) set(q[0]+i,q[1]+j,0); } landing.push(...quay);
     // any large lake left on its own is joined to the rest, so that ships can sail everywhere
     if (!isles) for (let t=0;t<6;t++) { const Z=new Uint8Array(NN), q=[], from=quay[0][1]*N+quay[0][0], fill=a=>{ let n=0; Z[a]=1; q.push(a); while (q.length) { const c=q.pop(); n++; for (let k=0;k<4;k++) { const x=c%N+DX[k], y=(c/N|0)+DY[k], j=y*N+x; if (inside(x,y,0)&&!Z[j]&&s.terr[j]===1) { Z[j]=1; q.push(j); } } } return n; }; fill(from); let lone=-1, big=140; for (let i=0;i<NN;i++) if (s.terr[i]===1&&!Z[i]) { const n=fill(i); if (n>big) { big=n; lone=i; } } if (lone<0) break; const x0=clamp(lone%N,4,N-5), y0=clamp(lone/N|0,4,N-5), way=course([x0,y0],quay[t%quay.length]); let run=0; way.forEach((c,i)=>{ const dry=s.terr[c]!==1; dig(c%N,c/N|0,wide*.8); if (dry&&++run%26===12) fords2.push([c%N,c/N|0]); }); }
     if (!isles) fords.push(...fords2.map(f=>[f[0],f[1],wide+1.7])); else for (const q of quay) dig(q[0],q[1],6);
     // creeks: narrow streams that wander down to the big water, with a few shallow spots
-    if (!isles) for (let k=0,n=Math.round(area*(CREEK[map]||.6)),t=0;k<n&&t<n*12;t++) { const x=6+R()*(N-12)|0,y=6+R()*(N-12)|0; if (home(x,y)<16||s.terr[y*N+x]) continue; let to=null,bd=48; for (let g=0;g<160;g++) { const a=R()*NN|0; if (s.terr[a]!==1) continue; const d=hypot(a%N-x,(a/N|0)-y); if (d<bd&&d>13) { bd=d; to=[a%N,a/N|0]; } } if (!to) continue; const way=course([x,y],to); let run=0; for (const c of way) { if (s.terr[c]===1&&run>3) break; run++; dig(c%N,c/N|0,run<4?.6:.95+Math.min(.5,run*.02)); if (run%13===8) fords.push([c%N,c/N|0,1.9]); } k++; } }
-  for (const [x,y,big] of fords) { const e=big||3.1; const E=Math.ceil(e); for (let j=-E;j<=E;j++) for (let i=-E;i<=E;i++) { const a=Math.round(x)+i,b=Math.round(y)+j; if (inside(a,b,1)&&hypot(a-x,b-y)<=e) { const t=s.terr[b*N+a]; if (t===1) set(a,b,3); else if (t===2) set(a,b,0); } } }
+    if (!isles) for (let k=0,n=Math.round(area*(CREEK[map]||.6)),t=0;k<n&&t<n*12;t++) { const x=6+R()*(N-12)|0,y=6+R()*(N-12)|0; if (home(x,y)<16||s.terr[y*N+x]) continue; let to=null,bd=48; for (let g=0;g<160;g++) { const a=R()*NN|0; if (s.terr[a]!==1) continue; const d=hypot(a%N-x,(a/N|0)-y); if (d<bd&&d>13) { bd=d; to=[a%N,a/N|0]; } } if (!to) continue; const way=course([x,y],to); let run=0; for (const c of way) { if (s.terr[c]===1&&run>3) break; run++; dig(c%N,c/N|0,run<4?.6:.95+Math.min(.5,run*.02)); if (run%2) fords.push([c%N,c/N|0,1.7]); } k++; } }
+  for (const [x,y,big] of fords) { const e=big||3.1; const E=Math.ceil(e); for (let j=-E;j<=E;j++) for (let i=-E;i<=E;i++) { const a=Math.round(x)+i,b=Math.round(y)+j; if (inside(a,b,1)&&hypot(a-x,b-y)<=e) { const t=s.terr[b*N+a]; if (t===1) ice.push(b*N+a); else if (t===2) set(a,b,0); } } }
   // the separate lands, numbered: towns may lie on different shores, but each needs room to grow and a way down to the shared water
   const door=h=>(h[1]+(h[1]>N/2?-2:4))*N+h[0]+1, Lz=new Int32Array(NN), Ls=[0]; { const q=[]; for (let i=0;i<NN;i++) if (!Lz[i]&&(s.terr[i]===0||s.terr[i]===3)) { const id=Ls.length; Ls.push(0); Lz[i]=id; q.push(i); while (q.length) { const c=q.pop(); Ls[id]++; for (let k=0;k<4;k++) { const x=c%N+DX[k], y=(c/N|0)+DY[k], j=y*N+x; if (inside(x,y,0)&&!Lz[j]&&(s.terr[j]===0||s.terr[j]===3)) { Lz[j]=id; q.push(j); } } } }
     if (tries<60) { const Z=new Uint8Array(NN), from=landing[0]?landing[0][1]*N+landing[0][0]:0; Z[from]=1; q.push(from); while (q.length) { const c=q.pop(); for (let k=0;k<4;k++) { const x=c%N+DX[k], y=(c/N|0)+DY[k], j=y*N+x; if (inside(x,y,0)&&!Z[j]&&(s.terr[j]===1||s.terr[j]===3)) { Z[j]=1; q.push(j); } } }
-      const far=isles?19:22+N*.16; for (const h of homes) { const z=Lz[door(h)]; if (!z||(!isles&&Ls[z]<NN*(count>3?.065:.1))) { s.bad=1; break; } let n=0; for (let y=2;y<N-2;y++) for (let x=2;x<N-2;x++) { const i=y*N+x; if (s.terr[i]===1&&Z[i]&&hypot(x-h[0]-1,y-h[1]-1)<=far&&(isles||Lz[i-1]===z||Lz[i+1]===z||Lz[i-N]===z||Lz[i+N]===z)) n++; } if (n<(isles?22:9)) { s.bad=1; break; } } } if (s.bad) return s; }
+      const far=isles?19:22+N*.16; for (const h of homes) { const z=Lz[door(h)]; if (!z||(!isles&&Ls[z]<Math.min(9000,NN*(count>3?.05:.075)))) { s.bad=1; break; } let n=0; for (let y=2;y<N-2;y++) for (let x=2;x<N-2;x++) { const i=y*N+x; if (s.terr[i]===1&&Z[i]&&hypot(x-h[0]-1,y-h[1]-1)<=far&&(isles||Lz[i-1]===z||Lz[i+1]===z||Lz[i-N]===z||Lz[i+N]===z)) n++; } if (n<(isles?22:9)) { s.bad=1; break; } } } if (s.bad) return s; }
   // forests
   let dry=0; for (let i=0;i<NN;i++) if (!s.terr[i]) dry++; top(wood,isles?pF:pF*Math.min(1,.15+dry/NN),(x,y,i)=>!s.terr[i]&&inside(x,y,1)&&home(x,y)>10.5&&!treasure.some(q=>hypot(q[0]-x,q[1]-y)<4.5),(x,y)=>node(x,y,1));
   const free=(x,y,m)=>inside(x,y,1)&&!s.terr[y*N+x]&&!s.res[y*N+x]&&home(x,y)>m;
@@ -759,9 +800,10 @@ function gen(seed, cfg, tries=0) {
   for (const [x,y] of treasure) { blob(x,y,8,3,12); blob(x+3,y+2,7,4,12); }
   // landings: no trees along the shore beside each town, so there is always room for a dock
   for (const [a,b] of landing) for (let j=-11;j<=11;j++) for (let i=-11;i<=11;i++) { const x=a+i,y=b+j; if (!inside(x,y,3)||hypot(i,j)>11||s.res[y*N+x]!==1) continue; let wet=false; for (let v=-3;v<=3&&!wet;v++) for (let u=-3;u<=3;u++) if (s.terr[(y+v)*N+x+u]===1) { wet=true; break; } if (wet) { s.res[y*N+x]=0; s.amt[y*N+x]=0; } }
+  s.ice=isles?[]:[...new Set(ice)].filter(i=>s.terr[i]===1).sort((a,b)=>a-b);
   // shoals of fish, some within reach of the shore
   const sea=[]; for (let y=1;y<N-1;y++) for (let x=1;x<N-1;x++) if (s.terr[y*N+x]===1) { let n=0; for (let q=0;q<8;q++) if (s.terr[(y+DY[q])*N+x+DX[q]]===1) n++; if (n>=5) sea.push([x,y]); }
-  for (let c=0,want=Math.round(Math.min(sea.length/38,30+sea.length/85)),t=0;c<want&&t<want*14;t++) { const [x,y]=sea[R()*sea.length|0]; let near=0; for (let j=-3;j<=3;j++) for (let i=-3;i<=3;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]===5) near++; if (near) continue; node(x,y,5); for (let q=0;q<2;q++) { const k=R()*8|0,a=x+DX[k],b=y+DY[k]; if (inside(a,b,1)&&s.terr[b*N+a]===1&&!s.res[b*N+a]) node(a,b,5); } c++; }
+  for (let c=0,want=Math.round(Math.min(sea.length/38,30+sea.length/85)),t=0;c<want&&t<want*14;t++) { const [x,y]=sea[R()*sea.length|0]; let near=0; for (let j=-3;j<=3;j++) for (let i=-3;i<=3;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]===5) near++; if (near||ice.includes(y*N+x)) continue; node(x,y,5); for (let q=0;q<2;q++) { const k=R()*8|0,a=x+DX[k],b=y+DY[k]; if (inside(a,b,1)&&s.terr[b*N+a]===1&&!s.res[b*N+a]&&!ice.includes(b*N+a)) node(a,b,5); } c++; }
   return s;
 }
 /* maps are mostly long stretches of the same thing: store them as runs to keep saves and network messages small */
@@ -772,7 +814,7 @@ const unpack = s => { if (!s.packed) return s; const o={...s}; delete o.packed; 
 /* checks an order that came over the network; returns a safe copy or null */
 function clean(c, p) {
   if (!c||typeof c!=='object') return null; const o={p}, num=v=>typeof v==='number'&&isFinite(v), int=v=>Number.isInteger(v)&&v>=0&&v<1e7;
-  if (!['move','target','gather','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock','turn','man','down','power'].includes(c.t)) return null; o.t=c.t;
+  if (!['move','target','gather','board','unload','build','wall','train','cancel','rally','stop','raze','trade','quit','form','lock','turn','man','down','power'].includes(c.t)) return null; o.t=c.t;
   if (c.ids!==undefined) { if (!Array.isArray(c.ids)||c.ids.length>POPMAX||!c.ids.every(int)) return null; o.ids=[...new Set(c.ids)]; }
   for (const k of ['x','y']) if (c[k]!==undefined) { if (!num(c[k])) return null; o[k]=clamp(c[k],0,N); }
   if (num(c.fx)&&num(c.fy)&&(c.fx||c.fy)) { o.fx=clamp(c.fx,-1,1); o.fy=clamp(c.fy,-1,1); }
