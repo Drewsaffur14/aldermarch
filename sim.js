@@ -97,7 +97,7 @@ const B = {
   goldmine: {name:'Deep gold mine',age:3, cost:[0,160,120,0], time:30, w:2, hp:700,  sight:4, mine:3, desc:'Endless gold for up to 6 villagers, for when the surface gold is gone'},
   quarry:   {name:'Quarry',       age:3, cost:[0,200,0,60],  time:30, w:2, hp:800,  sight:4, mine:2, desc:'Endless stone for up to 6 villagers'},
   grove:    {name:'Tree nursery', age:3, cost:[80,0,40,40],  time:26, w:2, hp:400,  sight:4, mine:1, desc:'Endless wood for up to 6 villagers'},
-  campfire: {name:'Campfire',     age:0, cost:[0,20,0,0],    time:4,  w:1, hp:120,  sight:7, camp:1, desc:'Keeps people nearby warm in snow and on winter nights, and heals them slowly. Rain puts it out unless a canopy is close'},
+  campfire: {name:'Campfire',     age:0, cost:[0,20,0,0],    time:4,  w:1, hp:120,  sight:7, camp:1, desc:'Only for winter: keeps people nearby warm in snow and on freezing nights, and heals them slowly. It does nothing against rain'},
   canopy:   {name:'Camp canopy',  age:0, cost:[0,45,0,0],    time:8,  w:2, hp:240,  sight:4, flat:1, camp:1, desc:'Keeps people nearby out of rain, storms and fierce sun, and keeps a campfire burning'},
   stakes:   {name:'Sharp stakes', age:1, cost:[0,4,0,0],     time:2,  w:1, hp:90,   sight:1, flat:1, line:1, desc:'Super cheap. Hurts and slows enemies who cross, cavalry most of all'},
   lookout:  {name:'Lookout post', age:1, cost:[0,40,0,0],    time:10, w:1, hp:240,  sight:9, atk:5, range:5, cd:1.6, arrows:1, desc:'Cheap wooden post that shoots arrows. Fits into a palisade'},
@@ -606,7 +606,8 @@ class World {
   lit(b) { if (!b.done||b.hp<=0) return false; const k=this.sky(); if (!((k.weather==='rain'||k.weather==='storm')&&k.force>.3)) return true; return this.s.blds.some(c=>c.type==='canopy'&&c.done&&!this.foe(c.p,b.p)&&this.dB(b.x+.5,b.y+.5,c)<=CAMP.canopy); }
   /* once a second: people out in rain, snow or fierce heat get worn down until they find shelter, and rest beside a fire */
   exposed() { const s=this.s, k=this.sky(), H=HARM[k.harm||0], fires=[], roofs=[], docks=[]; for (const b of s.blds) if (b.done&&b.hp>0) { if (b.type==='campfire') { if (this.lit(b)) fires.push(b); } else { const r=CAMP[b.type]??(B[b.type].wall||B[b.type].line?0:3); if (r) roofs.push([b,r]); if (b.type==='dock') docks.push(b); } }
-    if (!H&&!fires.length&&!s.units.some(u=>u.ex>0)) return; this.anyEx=0; const wet=k.harm===1||k.harm===2, hot=k.harm===4, cold=k.harm===3||k.harm===5, by=(u,L)=>L.some(([b,r])=>!this.foe(b.p,u.p)&&this.dB(u.x,u.y,b)<=r);
+    if (!H&&!fires.length&&!s.units.some(u=>u.ex>0)) return; this.anyEx=0; const wet=k.harm===1||k.harm===2, hot=k.harm===4, cold=k.harm===3||k.harm===5; if (!cold&&(H||k.season!==3)) fires.length=0;   // a fire is for snow and winter; rain and sun are the canopy's job
+    const by=(u,L)=>L.some(([b,r])=>!this.foe(b.p,u.p)&&this.dB(u.x,u.y,b)<=r);
     for (const u of s.units) { const D=U[u.type], P=s.players[u.p]; if (u.hp<=0||D.cls==='beast'||P.horde||P.wild) continue; const sea=D.cls==='ship'; if (D.cls==='siege') continue;
       const warm=fires.length>0&&!sea&&fires.some(b=>!this.foe(b.p,u.p)&&this.dB(u.x,u.y,b)<=CAMP.fire); if (warm&&u.hp<D.hp&&s.tick-(u.ht||-999)>200) u.hp=Math.min(D.hp,u.hp+D.hp*.006);
       let ex=u.ex||0, safe=!H||!!u.on; if (!safe) { if (sea) { safe=k.harm!==2||docks.some(b=>!this.foe(b.p,u.p)&&this.dB(u.x,u.y,b)<=6); if (!safe) for (let j=-3;j<=3&&!safe;j++) for (let i=-3;i<=3;i++) { const x=(u.x|0)+i,y=(u.y|0)+j; if (x>=0&&y>=0&&x<N&&y<N&&s.terr[y*N+x]!==1) { safe=true; break; } } }
