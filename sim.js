@@ -217,7 +217,7 @@ const UPS = Object.keys(X).filter(k => k !== 'age'), noUps = () => { const o = {
 const isBow = D => D.range >= 2 && D.cls !== 'siege' && !D.heal && !D.splash;
 const melee = (u, t) => { const D=U[u.type]; return D.range<2&&D.dt===t&&D.cls!=='siege'&&D.cls!=='ship'&&mil(u); };
 const ARMS = {blades:u=>melee(u,'slash'), points:u=>melee(u,'pierce'), hammers:u=>melee(u,'crush'), arrows:u=>isBow(U[u.type]), fire:u=>isBow(U[u.type])};
-const POPMAX = 100, CARRY = 10;
+const POPMAX = 200, CARRY = 10;
 const RATE = [0, 0.85, 0.95, 0.8, 0.8, 1.15, 1.25];                  // per second by resource kind
 const FARMRATE = 0.7, MINERATE = 0.62;
 // eco: how fast it gathers. every: ticks between decisions. first: seconds before it may attack
@@ -225,10 +225,10 @@ const DIFF = {
   peaceful: {old:1, name:'Peaceful', desc:'Rivals build and defend but never attack.', vills:16, every:70, eco:0.75, first:1e9, wave:9, grow:0, army:14, soft:1},
   beginner: {old:1, name:'Beginner', desc:'Very slow rivals. First small attack after about 17 minutes.', vills:12, every:110, eco:0.6, first:900, wave:4, grow:2, army:12, soft:1},
   easy:     {name:'Easy', desc:'Slow rivals. Small attacks after about 12 minutes.', vills:16, every:70, eco:0.75, first:600, wave:6, grow:3, army:20, soft:1},
-  medium:   {name:'Normal', desc:'A fair fight. Attacks from about 10 minutes.', vills:21, every:44, eco:0.85, first:520, wave:8, grow:3, army:30},
-  normal:   {name:'Hard', desc:'Skilled rivals with steady attacks and walls.', vills:28, every:24, eco:1, first:390, wave:10, grow:5, army:45, walls:1, form:'line'},
+  medium:   {name:'Normal', desc:'A fair fight. Attacks from about 10 minutes.', vills:21, every:44, eco:0.85, first:520, wave:8, grow:4, army:42},
+  normal:   {name:'Hard', desc:'Skilled rivals with steady attacks and walls.', vills:32, every:24, eco:1, first:390, wave:10, grow:7, army:75, walls:1, form:'line'},
   hard: {old:1, name:'Very hard', desc:'Quick, relentless and gathers 20% faster than you.', vills:40, every:12, eco:1.2, first:330, wave:14, grow:8, army:60, walls:1, form:'line'},
-  brutal:   {name:'Brutal', desc:'Attacks early with huge armies and gathers 50% faster than you.', vills:48, every:10, eco:1.5, first:270, wave:14, grow:12, army:75, walls:1, form:'line'}
+  brutal:   {name:'Brutal', desc:'Attacks early with huge armies and gathers 50% faster than you.', vills:56, every:10, eco:1.5, first:270, wave:14, grow:14, army:130, walls:1, form:'line'}
 };
 const DX = [1,-1,0,0,1,1,-1,-1], DY = [0,0,1,-1,1,-1,1,-1];
 const hypot = (a, b) => Math.sqrt(a * a + b * b);
@@ -244,11 +244,14 @@ function hpop() { const r = heapI[0], i = heapI.pop(), f = heapF.pop(), n = heap
   let c = 0; for (;;) { let k = 2*c+1; if (k >= n) break; if (k+1 < n && heapF[k+1] < heapF[k]) k++; if (heapF[k] >= f) break; heapI[c]=heapI[k]; heapF[c]=heapF[k]; c=k; }
   heapI[c]=i; heapF[c]=f; return r; }
 
+/* every person is stored with the same fields in the same order, which the browser reads several times faster */
+const UK='id p type x y px py hp o tx ty tg tr path need cd cr cn lk stuck sx sy hx hy act f fg fk fl fx fy qx qy ph try sp bl gx gy via ok dr xk ex ht ble brn slw vx vy wx wy run rest rk rn au mo su st bf sh hs cl ux uy on dk kl cg bd nx lx ly la miss dby dbu pc'.split(' ');
+function shape(o) { const u={}; for (const k of UK) u[k]=o[k]; for (const k in o) if (!UK.includes(k)) u[k]=o[k]; if (u.cg) u.cg=u.cg.map(shape); return u; }
 class World {
   constructor(s) { this.s = s; s.forms = s.forms || []; N = s.N = s.N || 64; this.ev = []; this.pend = []; this.index(); }
   use() { N = this.s.N; }                                // make this match's map size the current one
   index() { this.m = new Map(); for (const u of this.s.units) this.m.set(u.id, u); for (const b of this.s.blds) this.m.set(b.id, b); }
-  static load(json) { const s = unpack(typeof json === 'string' ? JSON.parse(json) : json); s.map = s.map || 'meadow'; s.price = s.price || [100,100,100];
+  static load(json) { const s = unpack(typeof json === 'string' ? JSON.parse(json) : json); s.map = s.map || 'meadow'; s.units=s.units.map(shape); for (const b of s.blds) if (b.cg) b.cg=b.cg.map(shape); s.price = s.price || [100,100,100];
     s.players.forEach((P, p) => { if (P.team === undefined) P.team = p; if (!P.kd) P.kd = 'harrow'; P.up = Object.assign(noUps(), P.up); P.got = P.got || [0,0,0,0]; if (!P.nm) P.nm = P.ai ? 'Rival' : 'You'; }); return new World(s); }
   /* the sum of everything edicts change for this player */
   md(p,k) { const m=this.s.players[p].mod; return m&&m[k]||0; }
@@ -275,7 +278,7 @@ class World {
   rnd() { let t = this.s.rng = (this.s.rng + 0x6D2B79F5) | 0; t = Math.imul(t ^ t>>>15, 1|t); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0) / 4294967296; }
 
   /* ---------- entities ---------- */
-  addU(p, type, x, y) { const u = {id:this.s.next++, p, type, x, y, px:x, py:y, hp:U[type].hp, o:'idle', tx:x, ty:y, tg:0, tr:-1, path:null, need:null, cd:0, cr:0, cn:0, lk:0, stuck:0, sx:x, sy:y, hx:x, hy:y, act:0, f:1};
+  addU(p, type, x, y) { const u = shape({id:this.s.next++, p, type, x, y, px:x, py:y, hp:U[type].hp, o:'idle', tx:x, ty:y, tg:0, tr:-1, path:null, need:null, cd:0, cr:0, cn:0, lk:0, stuck:0, sx:x, sy:y, hx:x, hy:y, act:0, f:1});
     this.s.units.push(u); this.m.set(u.id, u); return u; }
   addB(p, type, x, y, done) { const d = B[type]; const b = {id:this.s.next++, b:1, p, type, x, y, w:d.w, hp:done ? d.hp : Math.ceil(d.hp*0.1), done:!!done, pr:done ? 1 : 0, q:[], qt:0, cd:0, rx:0, ry:0, rt:-1, wk:0};
     if (d.span&&this.s.res[y*N+x]===5) { this.s.res[y*N+x]=0; this.s.amt[y*N+x]=0; }
@@ -471,10 +474,13 @@ class World {
 
   /* ---------- pathfinding ---------- */
   astar(p,sx,sy,x0,y0,x1,y1,r,dom=0,dry=false) { const te=this.s.terr; let cut=0; if (dom!==1) { const Z=this.zones(), F=dom===2?Z.sea:Z.land, z=F[(sy|0)*N+(sx|0)]; if (z) { let hit=false; const a=Math.max(0,x0-r), b=Math.max(0,y0-r), c=Math.min(N-1,x1+r), d=Math.min(N-1,y1+r); for (let y=b;y<=d&&!hit;y++) for (let x=a;x<=c;x++) if (F[y*N+x]===z) { hit=true; break; } if (!hit) { cut=1; const mx=(x0+x1)>>1, my=(y0+y1)>>1; let to=null; for (let q=1;q<N&&!to;q++) { let bd=1e9; for (let j=-q;j<=q;j++) for (let i=-q;i<=q;i+=(Math.abs(j)===q?1:2*q)) { const x=mx+i,y=my+j; if (x<0||y<0||x>=N||y>=N||F[y*N+x]!==z||!this.pass(p,y*N+x,dom)) continue; const e=i*i+j*j; if (e<bd) { bd=e; to=[x,y]; } } } if (!to) return {ok:false,t:[(sy|0)*N+(sx|0)],it:50}; x0=x1=to[0]; y0=y1=to[1]; r=0; } } }
-    stamp++; heapI.length=heapF.length=0; const s0=(sy|0)*N+(sx|0);
+    const s0=(sy|0)*N+(sx|0); let lim=70000;
+    /* is the goal shut in, say by walls? a small flood from there tells at once, instead of a long search from here */
+    if (dom!==1&&hypot(sx-(x0+x1)/2,sy-(y0+y1)/2)>9) { stamp++; const q=[]; let hit=false; for (let y=Math.max(0,y0-r);y<=Math.min(N-1,y1+r);y++) for (let x=Math.max(0,x0-r);x<=Math.min(N-1,x1+r);x++) { const i=y*N+x; if (this.pass(p,i,dom)) { ST[i]=stamp; q.push(i); } } for (let h=0;h<q.length&&!hit&&q.length<3500;h++) { const c=q[h], cx=c%N, cy=c/N|0; for (let k=0;k<4;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (ST[i]===stamp||!this.pass(p,i,dom)) continue; if (i===s0) { hit=true; break; } ST[i]=stamp; q.push(i); } } if (!hit&&q.length<3500) lim=2600; }
+    stamp++; heapI.length=heapF.length=0;
     const H=(x,y)=>{ const dx=x<x0?x0-x:x>x1?x-x1:0, dy=y<y0?y0-y:y>y1?y-y1:0; const a=Math.max(0,dx-r), b=Math.max(0,dy-r), h=a>b?a*10+b*4:b*10+a*4; return h>300?h*1.3-90:h; };   // far off, a good route quickly beats the perfect one slowly
     ST[s0]=stamp; G[s0]=0; FR[s0]=-1; let best=s0,bh=H(sx|0,sy|0); hpush(s0,bh); let ok=bh===0&&!(dry&&te[s0]===1), it=0;
-    while (heapI.length && !ok && it++<70000) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
+    while (heapI.length && !ok && it++<lim) { const c=hpop(); if (CL[c]===stamp) continue; CL[c]=stamp; const cx=c%N, cy=c/N|0, h=H(cx,cy);
       if (h<bh||(h===0&&dry)) { if (h<bh||te[c]!==1) { bh=h; best=c; } if (h===0&&!(dry&&te[c]===1)) { ok=true; best=c; break; } }
       for (let k=0;k<8;k++) { const x=cx+DX[k], y=cy+DY[k]; if (x<0||y<0||x>=N||y>=N) continue; const i=y*N+x; if (CL[i]===stamp||!this.pass(p,i,dom)) continue;
         if (k>3 && (!this.pass(p,cy*N+x,dom)||!this.pass(p,y*N+cx,dom))) continue; let g=G[c]+(k>3?14:10); if (dom===1) { const w=te[i]===1; if (w) g+=6; if (w!==(te[c]===1)) g+=45; }
@@ -865,7 +871,7 @@ function gen(seed, cfg, tries=0) {
   let dry=0; for (let i=0;i<NN;i++) if (!s.terr[i]) dry++; top(wood,isles?pF:pF*Math.min(1,.15+dry/NN),(x,y,i)=>!s.terr[i]&&inside(x,y,1)&&home(x,y)>10.5&&!treasure.some(q=>hypot(q[0]-x,q[1]-y)<4.5),(x,y)=>node(x,y,1));
   const free=(x,y,m)=>inside(x,y,1)&&!s.terr[y*N+x]&&!s.res[y*N+x]&&home(x,y)>m;
   const blob=(cx,cy,n,k,m)=>{ const e=[[cx|0,cy|0]]; let g=0; while (n>0&&e.length&&g++<900) { const j=R()*e.length|0, [x,y]=e[j]; e.splice(j,1); if (!free(x,y,m)) continue; node(x,y,k); n--; for (let q=0;q<4;q++) e.push([x+DX[q],y+DY[q]]); } };
-  const KIT=[[5,-5,5,2,4],[-6,-4,4,3,4],[5,7,4,4,4],[-8,3,20,1,5],[9,3,20,1,5],[-2,-10,22,1,5]];   // berries, gold, stone, three woods
+  const KIT=[[5,-5,5,2,4],[-6,-4,4,3,4],[5,7,6,4,4],[-8,3,20,1,5],[9,3,20,1,5],[-2,-10,22,1,5]];   // berries, gold, stone, three woods
   for (const [hx,hy] of homes) { const q=R()*4|0, m=R()<.5?-1:1; for (const [a,b,n,k,far] of KIT) { let x=a*m,y=b; for (let i=0;i<q;i++) [x,y]=[-y,x]; let left=n; const e=[[hx+1+x,hy+1+y]]; for (let g=0;left>0&&e.length&&g<900;g++) { const c=R()*e.length|0,[u,v]=e[c]; e.splice(c,1); if (!inside(u,v,1)||s.terr[v*N+u]||s.res[v*N+u]||home(u,v)<=far) continue; node(u,v,k); left--; for (let i=0;i<4;i++) e.push([u+DX[i],v+DY[i]]); } } }
   // trails: the easiest way between the players is opened through the trees
   const walk=from=>{ const d=new Float64Array(NN).fill(1e9), pr=new Int32Array(NN).fill(-1); heapI.length=heapF.length=0; d[from]=0; hpush(from,0); while (heapI.length) { const f=heapF[0], c=hpop(); if (f>d[c]) continue; const cx=c%N, cy=c/N|0; for (let q=0;q<8;q++) { const x=cx+DX[q],y=cy+DY[q]; if (!inside(x,y,0)) continue; const i=y*N+x,t=s.terr[i], no=j=>s.terr[j]===2||(s.terr[j]===1&&!isles); if (no(i)||(q>3&&(no(cy*N+x)||no(y*N+cx)))) continue; const v=f+(q>3?14:10)*(s.res[i]===1?3.2:s.res[i]?6:1); if (v<d[i]) { d[i]=v; pr[i]=c; hpush(i,v); } } } return {d,pr}; };
@@ -873,7 +879,9 @@ function gen(seed, cfg, tries=0) {
   // mines and berries across the land, always somewhere that can be walked to
   const lode=(k,n,h,far)=>{ for (let t=0;t<90;t++) { let x,y; if (h) { const [a,b]=ring(R), D=15+R()*(far-15); x=Math.round(h[0]+1+a*D); y=Math.round(h[1]+1+b*D); } else { x=3+R()*(N-6)|0; y=3+R()*(N-6)|0; } if (!inside(x,y,3)||home(x,y)<14||(h&&hypot(x-h[0]-1,y-h[1]-1)>home(x,y)+.01)||!free(x,y,14)||(isles?A.d[y*N+x]>=1e9:h?Lz[y*N+x]!==Lz[door(h)]:Ls[Lz[y*N+x]]<90)) continue; let near=false; for (let j=-6;j<=6&&!near;j++) for (let i=-6;i<=6;i++) if (inside(x+i,y+j,0)&&s.res[(y+j)*N+x+i]>1) { near=true; break; } if (near) continue; blob(x,y,n,k,12); return; } };
   // each settlement gets its own share close by, and the rest lies anywhere
-  for (const [k,rate] of [[3,4.6*rich],[4,3.2*rich],[2,2.8]]) { const all=Math.max(count,Math.round(area*rate)), own=Math.max(1,Math.min(3,Math.round(all*.6/count))); for (let i=0;i<own;i++) for (const h of homes) lode(k,5,h,Math.min(32,18+N*.1+i*3)); for (let i=own*count;i<all;i++) lode(k,5,null,0); }
+  for (const [k,rate] of [[3,4.6*rich],[4,4.6*rich],[2,2.8]]) { const all=Math.max(count,Math.round(area*rate)), own=Math.max(1,Math.min(3,Math.round(all*.6/count))); for (let i=0;i<own;i++) for (const h of homes) lode(k,5,h,Math.min(32,18+N*.1+i*3)); for (let i=own*count;i<all;i++) lode(k,5,null,0); }
+  // loose boulders and small outcrops, scattered everywhere
+  for (let i=0,n=Math.round(area*6.5);i<n;i++) lode(4,1+(R()*3|0),null,0);
   // islands in the great lakes hide gold and stone
   for (const [x,y] of treasure) { blob(x,y,8,3,12); blob(x+3,y+2,7,4,12); }
   // landings: no trees along the shore beside each town, so there is always room for a dock

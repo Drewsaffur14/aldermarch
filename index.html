@@ -204,7 +204,7 @@ canvas{display:block}
 <li><b>Fighting:</b> spears and pikes beat cavalry, cavalry beats archers, archers beat infantry, and skirmishers beat archers. Monks heal. Bring rams, catapults or trebuchets for buildings.</li>
 <li><b>Training:</b> barracks for infantry, archery range for bows, stable for cavalry, machinery shop for war machines, chapel for monks, and the castle for your kingdom’s special troops. The blacksmith and guildhall hold upgrades.</li>
 <li><b>Market:</b> sell spare goods for gold when your mines run dry, or buy what you lack.</li>
-<li><b>Water:</b> build a dock on a shore. It makes fishing boats and warships, and once you own one your troops cross water in boats by themselves. They cannot fight while afloat, so guard them with galleys.</li>
+<li><b>Water:</b> build a dock on a shore. It makes fishing boats, transport ships and warships. Nobody swims: to cross a river or lake, build a bridge or use a <b>transport ship</b>. Select troops and tap the ship to go aboard, then select the ship and tap the far shore. A sunk transport drowns the people on it, so guard it with galleys.</li>
 <li><b>Building:</b> tap Turn (or press R) before you build to choose which way a building faces. You can also select one later and turn it.</li>
 <li><b>Walls:</b> drag to draw a palisade or stone wall. Walls run straight, up, across or on a clean slant. Walls stop everyone, so add a gate, which opens only for you and your allies. Tap a gate to lock it.</li>
 <li><b>Formations:</b> select three or more troops and pick Line, Column, Box, Wedge or Loose, or press F. They gather into shape, then march at the pace of the slowest. Tap the same one again to turn it off. To choose which way they face, hold your finger on the spot, then drag towards that side. With a mouse, hold the right button and drag. The Aim button does the same.</li>
@@ -215,11 +215,20 @@ canvas{display:block}
 <li><b>Heroes:</b> each kingdom has one, trained at the town center from the Feudal age. Troops near a hero hit harder and hold their nerve. Select the hero and press the power button (or G) once a minute.</li>
 <li><b>Veterans:</b> troops earn ranks at 2, 5 and 9 kills. Each rank adds damage and toughness, so bring them home alive.</li>
 <li><b>Morale:</b> outnumbered troops who see friends fall may run for home. Hitting enemies from behind hurts more and shakes them.</li>
-<li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies.</li>
-<li><b>Hunting:</b> send villagers after deer for quick food. Boars hold more but fight back, and wolves hunt you.</li>
+<li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies to spend in the shop on goods, repairs, mercenaries and upgrades.</li>
+<li><b>Hunting:</b> send villagers after deer for quick food. Hares, goats and elk run away too. Boars and aurochs hold more but fight back. Keep away from bears and lynxes, which attack anyone who comes close, and from wolves, which hunt you.</li>
 <li><b>Bridges:</b> with villagers selected, drag a bridge from one bank to the other. Anyone can cross it, so guard it or knock it down.</li>
+<li><b>Winter ice:</b> rivers and lake edges freeze in winter. Then people can walk across, and ships are stuck. Get off before the thaw. Rain and snow turn the ground to mud, which slows horses and war machines.</li>
+<li><b>Edicts:</b> each time you reach a new age you choose one of three laws for your kingdom. A castle can call one more with a Royal decree.</li>
+<li><b>Castle:</b> it collects taxes, gives troops nearby courage, and has its own upgrades. Up to 20 people can take shelter inside, heal, and add arrows. A town center shelters 12.</li>
+<li><b>Mines:</b> in the Kingdom age, build a deep gold mine, a quarry or a tree nursery anywhere. They never run out, and up to 6 villagers can work in each.</li>
+<li><b>Supplies:</b> troops far from your town centers, storehouses, castles and depots slowly run out of supplies, then slow down and lose heart. Soldiers can build a <b>supply depot</b>, and a <b>supply cart</b> from the market marches along with them.</li>
+<li><b>Orders for groups:</b> Attack chases enemies, Defend returns to its post, Hold never moves, and Raid rides home after losing 4 in 10.</li>
+<li><b>Auto-train:</b> select a building, tap Auto-train, then a unit. It keeps training for as long as you can pay.</li>
+<li><b>Regicide:</b> everyone starts with a hero. Lose yours and you lose the match.</li>
+<li><b>Renown:</b> wins earn crowns, which unlock banners, hero titles and other kingdom bonuses. Find it in the main menu.</li>
 <li><b>Seasons and weather:</b> farms give most in autumn and least in winter. Night and fog shorten sight. Tap the season above the small map to see what is happening and who is suffering.</li>
-<li><b>Shelter:</b> people left out in rain, storms, snow or a heat wave slowly lose health and fight worse. They stop short of dying, but they are easy to beat. A <b>campfire</b> keeps them warm in snow and on winter nights, and heals them. A <b>camp canopy</b> keeps them dry and shaded, and keeps a fire burning in the rain. Villagers and soldiers can both build them. Town centers, houses, storehouses and other buildings shelter people close by, and storms wear down ships far from shore. Choose Mild for weather that harms nobody.</li>
+<li><b>Shelter:</b> people left out in rain, storms, snow or a heat wave very slowly lose health and fight worse. They stop short of dying, but they are easy to beat. A <b>campfire</b> keeps them warm in snow and on winter nights, and heals them. A <b>camp canopy</b> keeps them dry and shaded, and keeps a fire burning in the rain. Villagers and soldiers can both build them. Town centers, houses, storehouses and other buildings shelter people close by, and storms wear down ships far from shore. Choose Mild for weather that harms nobody.</li>
 <li><b>Control groups:</b> press Shift and a number to save the selected units, and the number to pick them again. Twice jumps to them. On touch, use the + button; hold a group to change or clear it.</li>
 <li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
 <button class="big" id="howx">Got it</button></div></div>
@@ -233,6 +242,7 @@ canvas{display:block}
 <script src="view3d.js?v=1798344073"></script>
 <script src="sound.js?v=1798344073"></script>
 <script src="net.js?v=1798344073"></script>
+<script src="extra.js?v=1798344073"></script>
 <script src="game.js?v=1798344073"></script>
 </body>
 </html>
