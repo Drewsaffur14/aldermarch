@@ -1,11 +1,14 @@
 /* Heraldry and the chronicler's notes, shared by the 3D and the 2D version. Nothing here changes the rules of the match. */
 /* eight army colours, two more for the second colour of a shield */
-const HUES=['#3f74e0','#d83f3a','#9a55e0','#f0862a','#2f8a4b','#189c9c','#dcae22','#dd5f98','#f6efdc','#2f2a35'], HUEN=['Blue','Red','Purple','Orange','Green','Teal','Gold','Rose','White','Black'], PATN=['Plain','Split','Quarters','Chevron','Bend','Cross','Bars'];
+const HUES=['#2f78ea','#c8231f','#a13bcb','#ff9426','#23803c','#63dcee','#f3dc30','#f7a3cd','#f6efdc','#2f2a35'], HUEN=['Blue','Red','Purple','Orange','Green','Sky','Yellow','Pink','White','Black'], PATN=['Plain','Split','Quarters','Chevron','Bend','Cross','Bars'];
 const SIGN=['No sigil','Crown','Swords','Oak','Tower','Wolf','Sun','Stag','Phoenix','Star','Lily','Key','Moon','Anchor','Rose','Hammer','Bell'];
 const Herald = (() => {
+/* how different two colours look, so nobody is ever handed one that could be mistaken for somebody else's */
+const lab=h=>{ const [r,g,b]=[1,3,5].map(i=>{ const v=parseInt(h.slice(i,i+2),16)/255; return v>.04045?((v+.055)/1.055)**2.4:v/12.92; }), f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116, x=f((.4124*r+.3576*g+.1805*b)/.95047), y=f(.2126*r+.7152*g+.0722*b), z=f((.0193*r+.1192*g+.9505*b)/1.08883); return [116*y-16,500*(x-y),200*(y-z)]; }, LAB=HUES.slice(0,8).map(lab), gap=(a,b)=>Math.hypot(...LAB[a].map((v,i)=>v-LAB[b][i]));
+const near=(k,used)=>Math.min(999,...[...used].map(u=>gap(k,u))), spare=used=>{ let b=-1,bd=-1; for (let k=0;k<8;k++) if (!used.has(k)) { const d=near(k,used); if (d>bd) { bd=d; b=k; } } return b; };
 /* who fights in which colour: everyone gets their own pick unless somebody earlier in the list already has it */
-const own=['#3f74e0','#d83f3a','#9a55e0','#f0862a','#4a4450','#8a6b4a'];
-function hues(L){ const used=new Set(), out=own.slice(), real=i=>L[i]&&!L[i].wild&&!L[i].horde; const take=(i,k)=>{ while (used.has(k%8)) k++; used.add(k%8); out[i]=HUES[k%8]; }; L.forEach((P,i)=>{ if (real(i)&&P.hr) take(i,P.hr[0]); }); L.forEach((P,i)=>{ if (real(i)&&!P.hr) take(i,i); }); L.forEach((P,i)=>{ if (P.horde) out[i]=used.has(1)?'#4a4450':'#d83f3a'; else if (P.wild) out[i]='#8a6b4a'; }); return out; }
+const own=['#2f78ea','#c8231f','#a13bcb','#ff9426','#4a4450','#8a6b4a'];
+function hues(L){ const used=new Set(), out=own.slice(), real=i=>L[i]&&!L[i].wild&&!L[i].horde; const take=(i,k,own)=>{ k%=8; if (used.has(k)||(!own&&near(k,used)<48)) k=spare(used); used.add(k); out[i]=HUES[k]; }; L.forEach((P,i)=>{ if (real(i)&&P.hr) take(i,P.hr[0],1); }); L.forEach((P,i)=>{ if (real(i)&&!P.hr) take(i,i); }); L.forEach((P,i)=>{ if (P.horde) out[i]=used.has(1)?'#4a4450':HUES[1]; else if (P.wild) out[i]='#8a6b4a'; }); return out; }
 let coats=[]; const plain={f:HUES[0],s:HUES[8],k:0,n:0};
 /* rivals without a shield of their own get one that suits the match */
 function setup(S){ const h=hues(S.players); coats=S.players.map((P,i)=>{ const q=Math.abs(S.seed*31+i*97+7); return P.hr?{f:h[i],s:HUES[P.hr[1]]||HUES[8],k:P.hr[2],n:P.bn|0}:P.ai?{f:h[i],s:HUES[q%3?8:6],k:1+q%6,n:9+q%8}:{f:h[i],s:HUES[8],k:0,n:P.bn|0}; }); return h; }
@@ -19,7 +22,7 @@ const badge=(cv,c)=>{ const g=cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); 
 /* recolours a team list in place, whatever shades it keeps */
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const paint=(T,h,flat)=>T.forEach((t,i)=>{ if (!h[i]) return; t.m=h[i]; if (t.d) t.d=mix(h[i],'#000000',.32); t.l=flat?h[i]:mix(h[i],'#ffffff',.42); });
-return {hues,setup,of,mine,shield,flag,badge,paint}; })();
+return {hues,spare,setup,of,mine,shield,flag,badge,paint}; })();
 
 /* free sigils, drawn like the others: around 0,0 at size 1 */
 function sigil(g,n){ const P=(a,f)=>{ g.beginPath(); a.forEach(([p,q],i)=>g[i?'lineTo':'moveTo'](p,q)); g.closePath(); g.fillStyle=f||'#ffdc5c'; g.stroke(); g.fill(); }, O=(a,b,c,f)=>{ g.beginPath(); g.arc(a,b,c,0,7); g.fillStyle=f||'#ffdc5c'; g.stroke(); g.fill(); };

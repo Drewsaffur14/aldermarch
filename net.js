@@ -52,6 +52,10 @@ const fresh=()=>({code:'',slots:[],opt:{map:'mixed',size:'medium',mode:'ffa',dif
 
 /* the banner and bonus a player brings along */
 const perk=o=>({lv:o&&Number.isInteger(o.lv)&&o.lv>0&&o.lv<100?o.lv:undefined,bn:o&&Number.isInteger(o.bn)&&o.bn>0&&o.bn<17?o.bn:undefined,alt:o&&o.alt?1:undefined,hr:o&&Array.isArray(o.hr)&&o.hr.length===3&&o.hr.every((v,i)=>Number.isInteger(v)&&v>=0&&v<[8,10,7][i])?o.hr:undefined});
+/* army colours: the first to ask keeps it for this match, and nobody else can have it. Computer players make room */
+const want=(s,k)=>{ const used=new Set(S.slots.filter(q=>q!==s&&!q.ai&&q.co>=0).map(q=>q.co)); if (used.has(k)) return false; s.co=k; return true; };
+const coat=s=>{ if (s.ai) return; if (!(s.co>=0)&&!want(s,s.hr?s.hr[0]:0)) s.co=Herald.spare(new Set(S.slots.filter(q=>q!==s&&!q.ai&&q.co>=0).map(q=>q.co))); const h=s.hr||[0,8,0]; s.hr=[s.co,h[1]===s.co?8:h[1],h[2]]; };
+const setCo=k=>{ if (!S||!(k>=0&&k<8)) return; if (H) { want(S.slots[0],k|0); lobby(); } else send({k:'co',v:k|0},S.host||undefined); };
 async function host(U,nm,kd,pk){ stop(); ui=U; S=fresh(); H=true; for (let i=0;i<4;i++) { S.code=rnd(5); try { L=await link(S.code,true,{msg:hostMsg,gone:hostGone,fail:m=>ui.fail(m)}); break; } catch(e) { if (e.message!=='taken'||i===3) { stop(); throw e; } } }
   S.slots=[{nm,kd,me:1,...perk(pk)}]; S.timer=setInterval(tick,50); lobby(); return S.code; }
 async function join(U,code,nm,kd,pk){ stop(); ui=U; S=fresh(); H=false; S.code=code; S.hello={k:'hello',nm,kd,...perk(pk),tok:TOK,sid:rnd(8)}; L=await link(code,false,{msg:guestMsg,gone:p=>{ if (p===S.host) S.lost=1; },fail:m=>ui.fail(m)});
@@ -59,7 +63,7 @@ async function join(U,code,nm,kd,pk){ stop(); ui=U; S=fresh(); H=false; S.code=c
 function stop(){ if (S) { clearInterval(S.timer); send({k:'bye'},S.host||undefined); const l=L; setTimeout(()=>{ try { l&&l.close(); } catch(e){} },150); } L=null; S=null; H=false; }
 
 /* ---- host ---- */
-function lobby(){ const m={k:'lobby',opt:S.opt,slots:S.slots.map((s,i)=>({nm:s.nm,kd:s.kd,ai:s.ai||0,lv:s.lv,hr:s.hr,tm:s.tm??i}))}; S.slots.forEach((s,i)=>{ if (s.peer) send({...m,you:i},s.peer); }); ui.lobby({code:S.code,host:true,you:0,opt:S.opt,slots:m.slots}); }
+function lobby(){ S.slots.forEach(coat); const m={k:'lobby',opt:S.opt,slots:S.slots.map((s,i)=>({nm:s.nm,kd:s.kd,ai:s.ai||0,lv:s.lv,hr:s.hr,tm:s.tm??i}))}; S.slots.forEach((s,i)=>{ if (s.peer) send({...m,you:i},s.peer); }); ui.lobby({code:S.code,host:true,you:0,opt:S.opt,slots:m.slots}); }
 const setTeam=(i,t)=>{ if (H&&S.slots[i]) { S.slots[i].tm=t&3; lobby(); } };
 function setOpt(o){ Object.assign(S.opt,o); lobby(); }
 const setKd=(kd,pk)=>{ if (H) { Object.assign(S.slots[0],{kd,...perk(pk)}); lobby(); } else { if (S.hello) Object.assign(S.hello,{kd,...perk(pk)}); send({k:'kd',kd,...perk(pk)},S.host||undefined); } };
@@ -70,7 +74,7 @@ const goAll=()=>S.slots.forEach((s,i)=>{ if (s.peer&&!s.rdy) send({k:'go',mid:S.
 function hostMsg(m,from){ if (!S||!m||typeof m!=='object') return; const i=S.slots.findIndex(s=>s.peer===from), s=S.slots[i]; if (s) s.seen=performance.now();
   if (m.k==='hello') { const tok=str(m.tok,20); if (S.on) { const j=S.slots.findIndex(q=>q.tok&&q.tok===tok); if (j<0) { send({k:'no',why:'That match has already started.'},from); return; } const q=S.slots[j], again=q.gone||q.peer!==from||q.sid!==m.sid; if (q.sid!==m.sid) q.got=0; q.sid=m.sid; q.peer=from; q.seen=performance.now(); q.rdy=1; if (q.gone) { q.gone=0; S.q.push({p:j,t:'sys',ai:null}); ui.note(q.nm+' is back'); } if (again) { S.lastSnap[j]=-1e9; snap(j); } return; }
     if (s) { lobby(); return; } const old=S.slots.find(q=>q.tok===tok); if (old) { old.peer=from; old.sid=m.sid; } else if (S.slots.length>=4) { send({k:'no',why:'That match is full.'},from); return; } else S.slots.push({nm:str(m.nm,14)||'Player',kd:Object.hasOwn(Sim.KD,m.kd)?m.kd:'harrow',...perk(m),tok,sid:m.sid,peer:from,seen:performance.now()}); lobby(); return; }
-  if (!s) return; if (m.k==='bye') { hostGone(from,true); return; } if (m.k==='kd'&&!S.on&&Object.hasOwn(Sim.KD,m.kd)) { Object.assign(s,{kd:m.kd,...perk(m)}); lobby(); }
+  if (!s) return; if (m.k==='bye') { hostGone(from,true); return; } if (m.k==='co'&&!S.on&&Number.isInteger(m.v)&&m.v>=0&&m.v<8) { want(s,m.v); lobby(); return; } if (m.k==='kd'&&!S.on&&Object.hasOwn(Sim.KD,m.kd)) { Object.assign(s,{kd:m.kd,...perk(m)}); lobby(); }
   if (m.k==='rdy'&&m.mid===S.mid) s.rdy=1; if (!S.on) return;
   if (m.k==='cmd'&&Array.isArray(m.q)) for (const e of m.q.slice(0,40)) { if (!Array.isArray(e)||!Number.isInteger(e[0])||e[0]!==(s.got||0)+1) continue; s.got=e[0]; const c=Sim.clean(e[1],i); if (c&&!s.gone) S.q.push(c); }
   if (m.k==='need'&&Number.isInteger(m.n)) { if (!S.turns.has(m.n)&&m.n<S.made) snap(i); else for (let n=m.n;n<Math.min(S.made,m.n+20);n+=5) turnsTo(i,n,5); }
@@ -103,5 +107,5 @@ function step(){ const w=S.world; if (w.s.tick%TURN||w.s.over) { w.step(); retur
   const cs=S.turns.get(n); if (!H) S.turns.delete(n); S.need=n+1; w.step(cs.map(c=>c&&c.t==='sys'?{p:c.p,t:'sys',ai:c.ai}:Sim.clean(c,c.p)).filter(Boolean)); return true; }
 function order(c){ if (H) { const q=Sim.clean(c,0); if (q) S.q.push(q); } else S.out.push([++S.seq,c]); }
 const behind=()=>S?(H?S.made:Math.max(S.top||0,S.need))-S.world.s.tick/TURN:0;
-return {host,join,stop,setTeam,setOpt,setKd,addAI,kick,begin,step,order,behind,get live(){return !!(S&&S.on);},get isHost(){return H;},get S(){return S;}};
+return {host,join,stop,setTeam,setOpt,setKd,setCo,addAI,kick,begin,step,order,behind,get live(){return !!(S&&S.on);},get isHost(){return H;},get S(){return S;}};
 })();
