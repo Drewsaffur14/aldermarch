@@ -136,6 +136,7 @@ function event(e){ if (G.demo()) return; const mine=e.p===G.ME(), us=e.q===G.ME(
     else if (e.k==='vanin') { if (e.to===me) { toast(mine?'The caravan is home: '+goods(e.g):nm(e.p)+'’s caravan arrived: '+goods(e.g)); Snd.play('build'); } else if (mine) toast('Your caravan reached '+nm(e.to)); }
     else if (e.k==='vanstuck') { if (mine) toast('Your caravan cannot find a way through. Is water or a wall in the way?'); }
     else if (e.by===me) { toast('Caravan captured: '+goods(e.g)); Snd.play('fanfare'); } else if (mine) { toast(e.by>=0?nm(e.by)+' has captured your caravan: '+goods(e.g):'Your caravan was destroyed: '+goods(e.g)+' lost'); Snd.play('horn'); G.ping(e.x,e.y); } return; }
+  if (e.k==='host') { if (e.p===G.ME()||side||!soon('host'+e.v,40)) return; const nm=G.W().s.players[e.p].nm; toast(e.v>1?'Scouts report '+nm+' is gathering a great army. You have about 5 minutes':e.v?'War horns! '+nm+' will march within a minute':nm+' is marching with '+e.n+' troops. To arms!'); Snd.play('horn'); if (!e.v) Snd.play('bell'); return; }
   if (e.k==='froze') { if (mine&&soon('froze',18)) toast('Our troops are freezing to death! Build a campfire'); return; }
   if (e.k==='skill') { if (mine&&e.r>1&&soon('sk'+e.j,45)) toast('A villager is now '+(/^[AEIO]/.test(Sim.SKILL.names[e.j][1])?'an ':'a ')+Sim.SKILL.names[e.j][1]); return; }
   if (e.k==='chain') { if (mine) { toast(e.v?'Chain lowered. Every ship may pass':'Chain raised. Enemy ships are shut out'); Snd.play('build'); G.dirty(); } return; }
