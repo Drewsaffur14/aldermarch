@@ -1,4 +1,4 @@
-/* Aldermarch 3D view: draws the match with three.js. It only reads the match, never changes it. */
+/* Crownwinter 3D view: draws the match with three.js. It only reads the match, never changes it. */
 const View = (() => {
 const T=THREE, {U,B}=Sim, TEAM=['#3f74e0','#d83f3a','#9a55e0','#f0862a','#4a4450','#8a6b4a'], INK='#2b2420', PAPER='#f1e8d3';
 let R,scene,camera,sun,hemi,ov,og,vw=1,vh=1,dpr=1,low=false,cam,W=null, terrain=null, water=null, fogTex, fogD, uT={value:0}, uSnow={value:0}, uAut={value:0}, uDry={value:0}, uFog={value:null}, ok=false;

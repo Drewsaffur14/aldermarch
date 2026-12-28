@@ -1,4 +1,4 @@
-/* Aldermarch extras, shared by the 3D and the 2D version: edicts, the survival shop, stances, garrisons,
+/* Crownwinter extras, shared by the 3D and the 2D version: edicts, the survival shop, stances, garrisons,
    transports, and the renown pages. It only sends orders and draws panels; the rules live in sim.js. */
 const Extra = G => {
 const {$,cmd,toast,setSel,own,troops,ico,mk,seg,keep,C,say} = G, {U,B,KD,ED,EDK,ALT,SHOP,STANCE,STANCED,AGES,TPS} = Sim;

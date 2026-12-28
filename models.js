@@ -1,4 +1,4 @@
-/* Aldermarch models: every building, person, tree and rock is built here from simple shapes.
+/* Crownwinter models: every building, person, tree and rock is built here from simple shapes.
    Units: 1 = one map tile. x = east, y = up, z = south (towards the camera). People face east (+x). */
 const Models = (() => {
 const T=THREE, tmpO=new T.Object3D(), tmpC=new T.Color();

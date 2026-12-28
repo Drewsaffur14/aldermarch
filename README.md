@@ -1,4 +1,4 @@
-# Aldermarch
+# Crownwinter
 
 A free medieval real-time strategy game that runs entirely in the browser. Play solo against up to three computer rivals, or with 2-4 players using a room code.
 

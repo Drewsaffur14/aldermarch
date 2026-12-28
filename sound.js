@@ -1,4 +1,4 @@
-/* Aldermarch sound: every effect and the lute music are synthesised here, so there are no audio files. */
+/* Crownwinter sound: every effect and the lute music are synthesised here, so there are no audio files. */
 const Snd = (() => {
 let A=null, fxG, muG, noise, on={fx:true,music:true}, last={}, timer=0, deg=7, beat=0;
 try { Object.assign(on, JSON.parse(localStorage.getItem('aldermarch-sound')||'{}')); } catch(e){}

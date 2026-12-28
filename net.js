@@ -1,4 +1,4 @@
-/* Aldermarch multiplayer. Every device runs the same rules on the same orders ("lockstep"):
+/* Crownwinter multiplayer. Every device runs the same rules on the same orders ("lockstep"):
    the host collects orders and sends numbered turns, five a second; nobody sends the battlefield itself.
    Links: on a normal website, a direct browser-to-browser link (PeerJS), falling back to a public message relay
    (MQTT over a secure websocket) on networks that block direct links; inside Claude, the page's live room.

@@ -1,4 +1,4 @@
-/* Aldermarch: drawing, controls and menus. The rules live in sim.js; this file only sends it commands. */
+/* Crownwinter: drawing, controls and menus. The rules live in sim.js; this file only sends it commands. */
 {
 const {World,U,B,X,KD,MAPS,AGES,TPS}=Sim, MX=Sim.MAXN, $=i=>document.getElementById(i), SAVE='aldermarch-save-1', OLD='crownfall-save-1';
 const cv=$('map'), g=cv.getContext('2d'), hyp=Math.hypot, clamp=(v,a,b)=>v<a?a:v>b?b:v;

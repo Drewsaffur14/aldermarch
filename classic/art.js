@@ -1,4 +1,4 @@
-/* All of Aldermarch's artwork, drawn in code and cached. 1 unit = 1 map tile. */
+/* All of Crownwinter's artwork, drawn in code and cached. 1 unit = 1 map tile. */
 const Art = (() => {
 const {U,B} = Sim, INK='#2c1a24';
 const TEAM=[{m:'#3d7bff',d:'#2450b8',l:'#8db4ff'},{m:'#e5484d',d:'#a32630',l:'#ff9a95'},{m:'#a259ff',d:'#7331c4',l:'#cfa6ff'},{m:'#ff8a1f',d:'#c25f05',l:'#ffc083'},{m:'#4a4450',d:'#2b2730',l:'#8a8294'},{m:'#8a6b4a',d:'#5e4830',l:'#b8946c'}], S=72, cache=new Map();
