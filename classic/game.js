@@ -77,7 +77,7 @@ function fogDraw(dt){ if (demo) return; const d=fogI.data, k=Math.min(1,dt*7); c
 const sx=x=>(x-cam.x)*cam.z+vw/2, sy=y=>(y-cam.y)*cam.z+vh/2, wx=x=>(x-vw/2)/cam.z+cam.x, wy=y=>(y-vh/2)/cam.z+cam.y;
 function resize(){ dpr=Math.min(2,devicePixelRatio||1); vw=innerWidth; vh=innerHeight; cv.width=vw*dpr; cv.height=vh*dpr; clampCam(); } addEventListener('resize',resize);
 function clampCam(){ cam.z=clamp(cam.z,16,96); cam.x=clamp(cam.x,2,N-2); cam.y=clamp(cam.y,2,N+(demo?0:2)); }
-const ring=(x,y,r,c)=>{ g.strokeStyle=c; g.lineWidth=2.5; g.beginPath(); g.ellipse(sx(x),sy(y),r*cam.z,r*.55*cam.z,0,0,7); g.stroke(); };
+const ring=(x,y,r,c)=>{ g.strokeStyle=c; g.lineWidth=2.5; g.beginPath(); g.ellipse(sx(x),sy(y),Math.max(0,r)*cam.z,Math.max(0,r)*.55*cam.z,0,0,7); g.stroke(); };
 const hpbar=(x,y,w,f,p)=>{ const a=sx(x)-w*cam.z/2,b=sy(y),q=w*cam.z; g.fillStyle='#2c1a24'; g.fillRect(a-1,b-1,q+2,6); g.fillStyle=f>.5?'#6fd44f':f>.25?'#ffcf3d':'#e5484d'; g.fillRect(a,b,q*clamp(f,0,1),4); };
 const swing=new Map(); let inbound=[], fleeT=-99;
 function draw(al,dt){ const z=cam.z, k=z/Art.S; g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle='#1e1422'; g.fillRect(0,0,vw,vh); g.imageSmoothingEnabled=true; g.drawImage(ter,sx(0),sy(0),N*z,N*z);
