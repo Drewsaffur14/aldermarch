@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="moved.js?v=1798496097"></script>
+<script src="moved.js?v=1798497437"></script>
 <title>Aldermarch</title>
 <meta name="claude:search" content="Aldermarch is a medieval real-time strategy game played in the browser, in the style of classic age-based RTS games. Gather food, wood, stone and gold, build a town, advance through four ages, train an army and destroy the enemy town center. Play alone against up to three computer rivals, or with friends using a room code, on 3D maps with an inked storybook look with touch and mouse controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -37,7 +37,7 @@ canvas{display:block}
 @media(max-width:560px){#toast{top:226px!important}}
 @media(max-height:620px){#hud:has(#panel:not([hidden])) #tip{display:none}}
 @media(max-height:460px){#side{flex-direction:row!important}#top .r,#age{font-size:14px!important;padding:2px 6px!important;gap:3px}#top .r b{font-size:14px}#top .r svg{width:16px;height:16px}#top .ib{width:38px!important;flex:none}#top{gap:4px!important}#toast{top:104px!important}#groups{max-height:124px;overflow-y:auto;width:100px}#groups button{width:42px;height:34px}#side button{width:44px!important;height:42px!important}#side button canvas{width:30px;height:30px}#panel{padding-top:4px!important}#por{width:34px!important;height:34px!important}#tabs button{min-height:30px!important}.act{min-height:64px!important;font-size:12px}.act canvas{width:28px!important;height:28px!important}#acts{padding-top:4px!important}}
-@media(pointer:fine){#acts{scrollbar-width:thin}}</style><style>#sky.warn{background:#e0433c;color:#fff}#sky{max-width:min(70vw,340px);text-align:left}</style></head>
+@media(pointer:fine){#acts{scrollbar-width:thin}}</style><style>#sky.warn{background:#e0433c;color:#fff}#sky{max-width:min(70vw,340px);text-align:left}</style><style>#s-main>#acct,#s-main>#renown{order:2}</style></head>
 <body>
 <canvas id="map" aria-label="Battlefield"></canvas><canvas id="over" aria-hidden="true"></canvas>
 
@@ -72,7 +72,7 @@ canvas{display:block}
     <button class="big" id="solo">Play solo</button>
     <button class="big alt" id="surv">Survival</button>
     <button class="big alt" id="multi">Play with friends</button>
-    <button class="link" id="howb">How to play</button>
+    <button class="big alt" id="howb">Guidebook</button>
   </div>
   </div>
   <div class="sheet" id="s-solo" hidden>
@@ -193,85 +193,24 @@ canvas{display:block}
 .card dl{display:grid;grid-template-columns:1fr auto;gap:4px 20px;width:100%;margin:0;font-size:17px}.card dd{margin:0;font-weight:800;text-align:right}
 .card ul{margin:0;padding-left:20px;width:100%}.card li{margin-bottom:7px}
 </style>
-<div class="veil" id="pause" hidden><div class="card"><h2 id="pt">Paused</h2><button class="big" id="res">Resume</button><div class="seg"><button id="sfx">Sound</button><button id="mus">Music</button></div><button class="link" id="gfx">Graphics</button><button class="big alt" id="how2">How to play</button><button class="big alt" id="quit">Save and exit</button></div></div>
-<div class="veil" id="how" hidden><div class="card"><h2>How to play</h2><ul>
-<li><b>Phone and computer:</b> both can do everything. On a phone, <b>Several</b> keeps placing the same building (hold Shift on a computer), and <b>Move only</b> pulls troops back without stopping to fight.</li>
-<li><b>Win</b> by taking the enemy’s seat of power, marked with a crown. Without a castle that is the town center. Once a player finishes a <b>castle</b>, losing that castle loses the match, and their town centers can only be <b>sacked</b>: the raider takes a quarter of their food and gold (300 of each at most), and the hall stays shut until villagers repair it to half health. One castle each. In survival you still lose when your town center falls.</li>
-<li><b>Taking a castle:</b> it loses a tower and an arrow at three quarters, half and one quarter of its health. Below half it trains no troops until repaired. Below a quarter, a hero or Champion standing beside it can <b>plant a banner</b> (B) and take it in 6 or 8 seconds, unless an enemy soldier comes close.</li>
-<li><b>War machines set up:</b> ballistas need 1.5 seconds, catapults 2.5 and trebuchets 5 before they shoot, and they take 25% more damage meanwhile. They pack up again before moving, so guard them. Rams never need to.</li>
-<li><b>Breaking walls:</b> any soldier can hack at a palisade, and fire arrows burn it. Stone walls and gates only fall to war machines and axe troops (Harrow reavers, Varangians, Berserkers and the heroes Jarl Hrafn and Harald). Fortified walls only fall to war machines.</li>
-<li><b>Ladders:</b> research Scaling ladders at the barracks, then train <b>ladder bearers</b> for 15 wood each. Tap a wooden or stone enemy wall, or Raise ladder, and foot soldiers can climb over at that spot for as long as the bearer lives. Fortified walls need a <b>siege tower</b>.</li>
-<li><b>Breaches:</b> a broken wall leaves rubble. Anyone can cross it slowly, and a wall takes half as long again to rebuild there.</li>
-<li><b>Touch:</b> tap to select, then tap the ground, a tree or an enemy to give an order. Drag to look around, pinch to zoom, twist two fingers to turn the view. Double-tap a unit to select all of its kind in view.</li>
-<li><b>Mouse:</b> drag a box to select, right-click to order, scroll to zoom. To look around, hold the right button and drag, push the mouse against the edge of the window, or use WASD or the arrow keys. Q and E turn the view. Shift and right-click makes an attack move. Shift-click places several buildings.</li>
-<li><b>Keys:</b> period for the next idle villager, H for the town center, space to pause, Esc to deselect.</li>
-<li><b>Economy:</b> villagers carry goods to a town center or storehouse, so build storehouses close to woods and mines. Farms never run out.</li>
-<li><b>Resources:</b> the bar at the top shows your stock and how many villagers are on each (red means nobody). Tap one to select those villagers.</li>
-<li><b>Fighting:</b> spears and pikes beat cavalry, cavalry beats archers, archers beat infantry, and skirmishers beat archers. Monks heal. Bring rams, catapults or trebuchets for buildings.</li>
-<li><b>Training:</b> barracks for infantry, archery range for bows, stable for cavalry, machinery shop for war machines, chapel for monks, and the castle for your kingdom’s special troops. The blacksmith and guildhall hold upgrades.</li>
-<li><b>Market:</b> sell spare goods for gold when your mines run dry, or buy what you lack.</li>
-<li><b>Water:</b> build a dock on a shore. It makes fishing boats, transport ships and warships. Nobody swims: to cross a river or lake, build a bridge or use a <b>transport ship</b>. Select troops and tap the ship to go aboard, then select the ship and tap the far shore. A sunk transport drowns the people on it, so guard it with galleys.</li>
-<li><b>Building:</b> tap Turn (or press R) before you build to choose which way a building faces. You can also select one later and turn it.</li>
-<li><b>Walls:</b> drag to draw a palisade or stone wall. Walls run straight, up, across or on a clean slant. Walls stop everyone, so add a gate, which opens only for you and your allies. Tap a gate to lock it.</li>
-<li><b>Paths:</b> soldiers are slow across open ground. Select villagers, pick Dirt path or Paved road, and drag from one place to another, such as from the barracks to a gate. Everyone moves 35% faster on dirt and 55% faster on paving, and anyone you send somewhere follows a path going that way until it runs out. Enemies can use them too.</li>
-<li><b>Formations:</b> select three or more troops and pick Line, Column, Box, Wedge or Loose, or press F. They gather into shape, then march at the pace of the slowest. Tap the same one again to turn it off. To choose which way they face, hold your finger on the spot, then drag towards that side. With a mouse, hold the right button and drag. The Aim button does the same.</li>
-<li><b>Damage types:</b> every weapon slashes, pierces, crushes or burns, and every target is light, mail, plate, wood or stone. Select any unit, even an enemy, to see its type.<table id="dmg"><tr><th></th><th>Light</th><th>Mail</th><th>Plate</th><th>Wood</th><th>Stone</th></tr><tr><th>Slash</th><td class="g">125%</td><td class="">100%</td><td class="w">75%</td><td class="">100%</td><td class="w">80%</td></tr><tr><th>Pierce</th><td class="g">110%</td><td class="">105%</td><td class="w">85%</td><td class="w">85%</td><td class="w">65%</td></tr><tr><th>Crush</th><td class="">90%</td><td class="g">110%</td><td class="g">135%</td><td class="g">110%</td><td class="g">110%</td></tr><tr><th>Fire</th><td class="g">125%</td><td class="">100%</td><td class="w">85%</td><td class="g">160%</td><td class="w">50%</td></tr></table>Swords slash. Spears, lances and arrows pierce. Maces and war machines crush. Blacksmith upgrades add bleeding, armour piercing, staggering and fire.</li>
-<li><b>Archers on walls:</b> select archers and tap your stone wall or gate, or use Man walls. Up there they shoot two tiles further and take half the arrow damage. Foot soldiers cannot reach them without a ladder or a siege tower. Rams and catapults bring the wall down, and the archers with it.</li>
-<li><b>Ages:</b> each new age unlocks stronger walls, defences and troops. Tap the age at the top of the screen to see what comes next. Select a wall to upgrade it.</li>
-<li><b>Defences:</b> stakes and lookout posts cost only wood and suit a palisade. Watchtowers come in the Feudal age, ballista towers in the Castle age, and the long-range trebuchet platform in the Kingdom age.</li>
-<li><b>Shooting over walls:</b> arrows and bolts from the ground cannot cross stone walls, fortified walls or gates, yours or theirs. Only Longbowmen (and England’s Yeomen) can shoot over them. Put other archers on top of the wall. Wooden walls do not stop arrows. Catapults and trebuchets still throw over anything.</li>
-<li><b>Breathing space:</b> on Easy and Normal, rivals attack now and then with a small war party, one rival at a time, and leave you in peace for a good while after. On Hard and Brutal nobody attacks for 30 minutes. Then they march with everything they have. You hear a warning at 25 and 29 minutes. Beat that army and they need about 10 minutes to rebuild, or 7 on Brutal, so strike back.</li>
-<li><b>Rivals have plans:</b> each computer rival secretly picks one. A Builder raises walls and a castle first, a Merchant grows rich, a Marshal keeps a balance, a Siegemaster saves for war machines, and a Raider comes early (Normal only). Send a scout to find out which. The Chronicler’s notes tell you afterwards.</li>
-<li><b>Caravans:</b> tap your town center and choose Send caravan to give an ally food, wood, stone or gold. If it is destroyed, whoever did it takes the goods. Lone caravans also fall to wolves and bears, so send guards.</li>
-<li><b>Every kingdom has its hour:</b> each one fights best at a certain time or place, such as Norway in winter, the Ayyubids at night, Japan near water or the Mongols on open ground. You see it when you choose a kingdom, and troops show “at their best” when it applies. Plan your attacks around yours, and avoid your enemy’s.</li>
-<li><b>The four ages:</b> your army grows with your age. Village has spearmen. Feudal adds archers, swordsmen and the blacksmith. Castle adds cavalry, your hero, the chapel, rams and ballistas. Kingdom adds catapults, trebuchets, siege towers and the finest troops. Each age costs far more than the last, and war machines are dear, so plan ahead.</li>
-<li><b>Heroes:</b> each kingdom has one, trained at the town center from the Castle age. Troops near a hero hit harder and hold their nerve. Select the hero and press the power button (or G) once a minute.</li>
-<li><b>Veterans:</b> troops earn ranks at 2, 5 and 9 kills. Each rank adds damage and toughness, so bring them home alive.</li>
-<li><b>Morale:</b> outnumbered troops who see friends fall may run for home. Hitting enemies from behind hurts more and shakes them.</li>
-<li><b>Survival:</b> waves come faster and stronger, with a warlord every fifth wave. Beating a wave brings supplies to spend in the shop on goods, repairs, mercenaries and upgrades.</li>
-<li><b>Hunting:</b> send villagers after deer for quick food. Hares, goats and elk run away too. Boars and aurochs hold more but fight back. Keep away from bears and lynxes, which attack anyone who comes close, and from wolves, which hunt you.</li>
-<li><b>Living land:</b> wolves hunt deer. If you kill off the herds, hungry packs move in on your farms and villagers. Boars root up fields in autumn and at night. Shoals wander, and one that is fished out comes back somewhere else.</li>
-<li><b>Tracks:</b> armies and animals leave prints in snow and ruts in mud for about 30 seconds. Rain washes them away. Light riders, hounds, spies, hawks, rangers, lookout posts and towers can read enemy tracks. Enemy cavalry tramples farms, which then give less food for a season.</li>
-<li><b>Weather and war:</b> rain slackens bowstrings, crossbows most of all. Snow bogs down war machines and blunts charges, storms scatter arrows, and heat spreads fire. Every kingdom is used to something, so read its description.</li>
-<li><b>Hiding and finding:</b> foot soldiers who stand still among trees cannot be seen, and their first blow hits 50% harder. A <b>spy</b> (guildhall) stays unseen even while walking. A <b>war hound</b> (stable) sniffs both out. A <b>falconer</b> (archery range) sends up a hawk to watch any place.</li>
-<li><b>The bell:</b> select the town center and ring the bell (or press B) to send villagers into houses, 4 in each. Ring again to send them back to work. Raiders have to burn a house to get at them. Burning homes pays a little gold but brings infamy, which means worse market prices and angrier enemies.</li>
-<li><b>Workers get better:</b> a villager who keeps at one trade earns a silver badge (5% faster) and later a gold one (10% faster). It shows next to their name, so keep your masters alive. Fishermen earn them too.</li>
-<li><b>Harbour chains:</b> pick Harbour chain and drag across water up to 14 tiles wide. Raised, it stops enemy ships and lets yours pass. Lowered, everyone passes. Warships can break it, and one broken link brings down the whole chain.</li>
-<li><b>Your shield:</b> pick colours, a pattern and a sigil when you set up a match. Heroes, Champions, formations, your town center and the small map all show it.</li>
-<li><b>Grand Cathedral:</b> if switched on for the match, a player in the Kingdom age can raise one. Everyone sees it, and if it stands for 3 minutes its owner wins.</li>
-<li><b>After a match:</b> the Chronicler’s notes show how the armies compared, what you gathered, and three things to do better.</li>
-<li><b>Bridges:</b> with villagers selected, drag a bridge from one bank to the other. Anyone can cross it, so guard it or knock it down.</li>
-<li><b>Winter marches:</b> snow slows everyone, horses and war machines most, and a blizzard cuts marching speed by more than half. Paths and roads help a lot. A soldier caught in snow with no fire dies in about 2 minutes, and in a blizzard in a little over 1. Idle troops walk to a campfire or your buildings if one is near. Computer rivals suffer the same. Norway is used to it: at most 10% slower, and a tenth of the harm.</li>
-<li><b>Winter ice:</b> rivers and lake edges freeze in winter. Then people can walk across, and ships are stuck. Get off before the thaw. Rain and snow turn the ground to mud, which slows horses and war machines.</li>
-<li><b>Edicts:</b> each time you reach a new age you choose one of three laws for your kingdom. A castle can call one more with a Royal decree.</li>
-<li><b>Castle:</b> it collects taxes, gives troops nearby courage, and has its own upgrades. Up to 20 people can take shelter inside, heal, and add arrows. A town center shelters 12.</li>
-<li><b>Mines:</b> in the Kingdom age, build a deep gold mine, a quarry or a tree nursery anywhere. They never run out, and up to 6 villagers can work in each.</li>
-<li><b>Supplies:</b> troops far from your town centers, storehouses, castles and depots slowly run out of supplies, then slow down and lose heart. Soldiers on foot, spearmen included, can build a <b>supply depot</b> from the first age, and a <b>supply cart</b> from the market marches along with them.</li>
-<li><b>Orders for groups:</b> Attack chases enemies, Defend returns to its post, Hold never moves, and Raid rides home after losing 4 in 10.</li>
-<li><b>Auto-train:</b> select a building, tap Auto-train, then a unit. It keeps training for as long as you can pay.</li>
-<li><b>Regicide:</b> everyone starts with a hero. Lose yours and you lose the match.</li>
-<li><b>Renown:</b> wins earn crowns, which unlock banners, hero titles and other kingdom bonuses. Every few crowns raise your level. Find it in the main menu.</li>
-<li><b>Seasons and weather:</b> farms give most in autumn and least in winter. Night and fog shorten sight. Tap the season above the small map to see what is happening and who is suffering.</li>
-<li><b>Shelter:</b> people left out in rain, storms, snow or a heat wave very slowly lose health and fight worse. Winter is the exception: soldiers left in snow or on freezing nights without a fire <b>will die</b>, from full health in about 2 minutes, faster in a blizzard, and sooner if wounded. Villagers and heroes only grow weak. A <b>campfire</b> is only for winter: it keeps them warm in snow and on freezing nights, and heals them. It does nothing against rain. A <b>camp canopy</b> keeps off rain, storms and sun. Villagers and soldiers can both build them. Town centers, houses, storehouses and other buildings shelter people close by, and storms wear down ships far from shore. Choose Mild for weather that harms nobody.</li>
-<li><b>Control groups:</b> press Shift and a number to save the selected units, and the number to pick them again. Twice jumps to them. On touch, use the + button; hold a group to change or clear it.</li>
-<li><b>Rally:</b> select a building, then tap the ground, or a tree or mine, to send new units there.</li></ul>
-<button class="big" id="howx">Got it</button></div></div>
+<div class="veil" id="pause" hidden><div class="card"><h2 id="pt">Paused</h2><button class="big" id="res">Resume</button><div class="seg"><button id="sfx">Sound</button><button id="mus">Music</button></div><button class="link" id="gfx">Graphics</button><button class="big alt" id="how2">Guidebook</button><button class="big alt" id="quit">Save and exit</button></div></div>
 <div class="veil" id="making" hidden><div class="card"><h2>Making the world</h2><p>A map this big takes a few seconds, and longer on a phone.</p></div></div>
 <div class="veil" id="end" hidden><div class="card"><h2 id="et"></h2><div id="es" style="text-align:center"></div><dl id="ed"></dl><button class="big" id="again">Play again</button><button class="big alt" id="watch">Keep watching</button><button class="big alt" id="ex">Main menu</button></div></div>
 <div class="veil" id="lost" hidden><div class="card"><h2>Host left</h2><div style="text-align:center">You can carry on from here against the computer, or try to get back into the match.</div><button class="big" id="lsolo">Carry on solo</button><button class="big alt" id="lre">Rejoin match</button><button class="link" id="lex">Main menu</button></div></div>
 <div id="wait" hidden>Waiting for the host…</div><style>#wait{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--oak);border-radius:12px;padding:12px 18px;font-weight:700;z-index:8}</style>
-<script src="three.min.js?v=1798496097"></script>
-<script src="sim.js?v=1798496097"></script>
-<script src="art.js?v=1798496097"></script>
-<script src="models.js?v=1798496097"></script>
-<script src="view3d.js?v=1798496097"></script>
-<script src="sound.js?v=1798496097"></script>
-<script src="net.js?v=1798496097"></script>
-<script src="config.js?v=1798496097"></script><script src="noble.js?v=1798496097"></script><script src="vault.js?v=1798496097"></script>
-<script src="herald.js?v=1798496097"></script>
-<script src="extra.js?v=1798496097"></script>
-<script src="learn.js?v=1798496097"></script>
-<script src="account.js?v=1798496097"></script>
-<script src="game.js?v=1798496097"></script>
+<script src="three.min.js?v=1798497437"></script>
+<script src="sim.js?v=1798497437"></script>
+<script src="art.js?v=1798497437"></script>
+<script src="models.js?v=1798497437"></script>
+<script src="view3d.js?v=1798497437"></script>
+<script src="sound.js?v=1798497437"></script>
+<script src="net.js?v=1798497437"></script>
+<script src="config.js?v=1798497437"></script><script src="noble.js?v=1798497437"></script><script src="vault.js?v=1798497437"></script>
+<script src="herald.js?v=1798497437"></script>
+<script src="extra.js?v=1798497437"></script>
+<script src="learn.js?v=1798497437"></script>
+<script src="account.js?v=1798497437"></script>
+<script src="guide.js?v=1798497437"></script>
+<script src="game.js?v=1798497437"></script>
 </body>
 </html>

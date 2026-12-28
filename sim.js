@@ -90,7 +90,7 @@ const U = {
   siegeship: {name:'Siege ship',   at:'dock', age:3, cost:[0,560,0,400], time:40, hp:210, atk:18, arm:1, range:8.5,cd:4.6,speed:1.8, sight:10,cls:'ship', bonus:{bld:85}, pierce:6, shot:'rock', splash:[1.3,16], desc:'Pounds coastal towns from the water'},
   ram:       {name:'Battering ram',at:'workshop',age:2,cost:[0,420,0,140],time:30, hp:240, atk:4,  arm:0, range:0, cd:2.2, speed:1.2, sight:5, cls:'siege', bonus:{bld:60}, pierce:9, only:'bld', desc:'Smashes buildings, shrugs off arrows'},
   siegetower:{name:'Siege tower', at:'workshop',age:3,cost:[0,500,0,180],time:36, hp:340, atk:0, arm:1, range:0, cd:2, speed:1.15,sight:8, cls:'siege', pierce:9, only:'bld', desc:'Rolls up to any enemy wall, even a fortified one, so your foot soldiers can climb over three pieces at once'},
-  trebuchet: {name:'Trebuchet', at:'workshop',age:3, cost:[0,700,0,500], time:45, hp:130, atk:20, arm:0, range:9.5,cd:5,  speed:0.95,sight:10,cls:'siege', bonus:{bld:130}, pierce:6, only:'bld', shot:'rock', splash:[1.3,20], desc:'Outranges every defence. Takes 5 seconds to set up'}
+  trebuchet: {name:'Trebuchet', at:'workshop',age:3, cost:[0,700,0,500], time:45, hp:130, atk:20, arm:0, range:9.5,cd:5,  speed:0.95,sight:10,cls:'siege', bonus:{bld:130}, pierce:6, only:'bld', shot:'rock', splash:[1.3,20], desc:'Outranges every tower. Takes 5 seconds to set up'}
 };
 const B = {
   town:     {name:'Town center',  age:2, cost:[0,300,200,0], time:60, w:3, hp:1700, sight:9, cap:12, drop:1, hold:12, atk:6, range:6, cd:1.4, arrows:2, desc:'Trains villagers, stores goods'},
