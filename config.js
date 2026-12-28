@@ -7,5 +7,8 @@ window.AM_STORE = [
   'wss://relay.snort.social',
   'wss://nostr.mom',
   'wss://offchain.pub',
-  'wss://nostr.bitcoiner.social'
+  'wss://nostr.bitcoiner.social',
+  'wss://relay.damus.io',
+  'wss://relay.ditto.pub',
+  'wss://purplerelay.com'
 ];
