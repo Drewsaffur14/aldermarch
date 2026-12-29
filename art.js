@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Small drawn symbols for buttons (upgrades, orders, goods). The 3D models are in models.js. */
 const Art = (() => {
 const INK='#2b2420';

@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* The game, once called Aldermarch, now lives at crownwinter.github.io. On the old addresses only: people with nothing saved go straight there (invite links included);
    people with progress in this browser are told how to bring it along, and can stay as long as they need. Does nothing anywhere else. */
 (() => {

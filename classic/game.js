@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Crownwinter: drawing, controls and menus. The rules live in sim.js; this file only sends it commands. */
 {
 const {World,U,B,X,KD,MAPS,AGES,TPS}=Sim, MX=Sim.MAXN, $=i=>document.getElementById(i), SAVE='aldermarch-save-1', OLD='crownfall-save-1';

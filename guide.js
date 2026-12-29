@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* The guidebook. Names, prices, times and ages are read from the rules (sim.js), so the book always matches the game.
    In the game it opens as an overlay: Guide.open(). guide.html shows it as a page of its own. */
 const Guide=(()=>{

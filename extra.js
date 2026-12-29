@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Crownwinter extras, shared by the 3D and the 2D version: edicts, the survival shop, stances, garrisons,
    transports, and the renown pages. It only sends orders and draws panels; the rules live in sim.js. */
 const Extra = G => {

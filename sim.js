@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Crownwinter rules engine.
    Deterministic: same seed + same commands = same match on every device.
    Nothing in here may use Math.random, Date, or Math.sin/cos/pow, or touch the page.

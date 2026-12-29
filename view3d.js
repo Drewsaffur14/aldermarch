@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Crownwinter 3D view: draws the match with three.js. It only reads the match, never changes it. */
 const View = (() => {
 const T=THREE, {U,B}=Sim, TEAM=['#3f74e0','#d83f3a','#9a55e0','#f0862a','#4a4450','#8a6b4a'], INK='#2b2420', PAPER='#f1e8d3';

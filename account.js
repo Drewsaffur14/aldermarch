@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Crownwinter accounts: sign in with an email and a password, and carry progress and the unfinished match to any device.
    There is no server of our own: the email and password open an encrypted vault (vault.js) on public relays (config.js). */
 const Account = G => {

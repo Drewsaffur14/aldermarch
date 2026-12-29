@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* All of Crownwinter's artwork, drawn in code and cached. 1 unit = 1 map tile. */
 const Art = (() => {
 const {U,B} = Sim, INK='#2c1a24';

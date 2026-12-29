@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Crownwinter models: every building, person, tree and rock is built here from simple shapes.
    Units: 1 = one map tile. x = east, y = up, z = south (towards the camera). People face east (+x). */
 const Models = (() => {

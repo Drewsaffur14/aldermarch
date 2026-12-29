@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* The tutorial, shared by the 3D and the 2D version: a small guided match. A card says what to do, a ring shows where, and each
    step moves on by itself once it is done. It never touches a saved match and gives no crowns. */
 const Learn=G=>{

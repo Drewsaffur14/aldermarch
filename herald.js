@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* Heraldry and the chronicler's notes, shared by the 3D and the 2D version. Nothing here changes the rules of the match. */
 /* eight army colours, two more for the second colour of a shield */
 const HUES=['#2f78ea','#c8231f','#a13bcb','#ff9426','#23803c','#63dcee','#f3dc30','#f7a3cd','#f6efdc','#2f2a35'], HUEN=['Blue','Red','Purple','Orange','Green','Sky','Yellow','Pink','White','Black'], PATN=['Plain','Split','Quarters','Chevron','Bend','Cross','Bars'];

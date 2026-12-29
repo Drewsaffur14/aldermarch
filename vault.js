@@ -1,3 +1,4 @@
+/*! Crownwinter. Copyright (c) 2026 Drewsaffur14. All rights reserved. Not open source: see LICENSE. */
 /* A small encrypted store on public relays. A vault is opened by two keys: one signs what is written, the other encrypts it.
    Both are worked out from the email and password on the device itself; neither ever leaves it. */
 const Vault = (() => {
